@@ -37,7 +37,7 @@ Claude Code 안에서:
 
 ```
 /plugin marketplace add learnershighbk/kdis-flow-harness-v3
-/plugin install kdis-flow-harness@kdis-flow-harness
+/plugin install kdis-flow-harness@kdis-flow-harness-v3
 ```
 
 설치 뒤 Claude Code를 다시 시작합니다. 스킬은 `/kdis-flow-harness:init`처럼 플러그인 이름을 앞에 붙여 부릅니다.
@@ -52,8 +52,8 @@ Claude Code 안에서:
 
 외부 GitHub 마켓플레이스는 기본적으로 자동 업데이트가 꺼져 있습니다. 엔진이 개선될 때마다 받으려면 켜 두세요.
 
-- CLI: `/plugin` → **Marketplaces** → `kdis-flow-harness` 선택 → **Enable auto-update**
-- Desktop App: Plugins → Marketplaces에서 `kdis-flow-harness`의 **Enable auto-update**
+- CLI: `/plugin` → **Marketplaces** → `kdis-flow-harness-v3` 선택 → **Enable auto-update**
+- Desktop App: Plugins → Marketplaces에서 `kdis-flow-harness-v3`의 **Enable auto-update**
 
 플러그인이 업데이트되어도 **워크스페이스의 기관 지식은 그대로 유지됩니다** (플러그인 캐시와 업무 폴더가 분리되어 있기 때문입니다).
 

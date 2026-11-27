@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / 편집기
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# 임시 파일·로그
+tmp/
+*.tmp
+*.log
+
+# 로컬 테스트 잔여물 — 기관 지식은 플러그인 저장소에 넣지 않는다 (ARCHITECTURE.md 원칙 1)
+# 실수로 저장소 안에서 init을 실행한 경우를 막기 위한 안전망
+/kdis-flow-workspace/
+/INDEX.md
+/context/
+/archive/
+/governance/
+/reports/
+
+# Claude Code 로컬 설정
+.claude/settings.local.json

@@ -1,0 +1,21 @@
+{
+  "_comment": "웹 검색 쿼리·URL에 포함되면 안 되는 미공개 내부 안건명·고유 사업명·대외비 수치 패턴 목록. hooks/check_query_leak.py가 읽는다. 공개 기관명('KDI', 'KDIS', 'KDI School')은 오탐 방지를 위해 넣지 않는다. 예시 항목은 실제 값으로 바꾸거나 지운다.",
+  "version": 1,
+  "updated": "YYYY-MM-DD",
+  "terms": [
+    "(예시) 내부 사업 코드명",
+    "(예시) 미공개 안건명"
+  ],
+  "patterns": [
+    {
+      "regex": "(예시)\\s*내부\\s*안건\\s*제?\\d+호",
+      "description": "내부 회의 안건 번호 형식 (예시)"
+    }
+  ],
+  "allowlist": [
+    "KDI",
+    "KDIS",
+    "KDI School",
+    "KDI국제정책대학원"
+  ]
+}

@@ -36,7 +36,7 @@
 Claude Code 안에서:
 
 ```
-/plugin marketplace add learnershighbk/kdis-flow-harness
+/plugin marketplace add learnershighbk/kdis-flow-harness-v3
 /plugin install kdis-flow-harness@kdis-flow-harness
 ```
 
@@ -45,7 +45,7 @@ Claude Code 안에서:
 ### Claude Desktop App (Code 탭)
 
 1. Code 탭에서 `+` → **Plugins** → **Marketplaces**를 엽니다.
-2. 마켓플레이스 추가에 `learnershighbk/kdis-flow-harness`를 입력합니다.
+2. 마켓플레이스 추가에 `learnershighbk/kdis-flow-harness-v3`를 입력합니다.
 3. 목록에서 `kdis-flow-harness`를 찾아 설치합니다.
 
 ### 자동 업데이트 켜기 (권장)

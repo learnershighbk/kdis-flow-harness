@@ -7,7 +7,8 @@ INDEX.md의 "내부 정책 현안"·"외부 사례·연수 아카이브" 표에�
 
 규칙
 - 상태가 `폐기`인 행, ID나 제목이 `(예시)`로 시작하는 행은 건너뛴다.
-- `다음 검토일` 칸이 없거나 비어 있으면 `기준일 + 검토 주기(기본 365일)`를 검토일로 본다.
+- `다음 검토일` 칸이 없거나 비어 있으면 그 문서 헤더의 `다음 검토일`을 쓴다.
+- 헤더에도 없으면 `기준일 + 검토 주기(기본 365일)`를 검토일로 본다.
 - 날짜가 YYYY-MM-DD 형식이 아니면 그 행은 판정하지 않는다.
 
 사용
@@ -101,6 +102,34 @@ def read_index_rows(index_path):
     return rows
 
 
+_HEADER_REVIEW_RE = re.compile(r"^다음 검토일\s*:\s*(\d{4}-\d{2}-\d{2})\s*$")
+
+
+def header_review_date(workspace, relpath):
+    """문서 머리(--- 로 감싼 헤더)에서 `다음 검토일`을 읽는다. 없거나 읽을 수 없으면 None."""
+    relpath = (relpath or "").strip()
+    if not relpath:
+        return None
+    try:
+        root = Path(workspace).resolve()
+        path = (root / relpath).resolve()
+        if root not in path.parents or not path.is_file():
+            return None  # 워크스페이스 밖을 가리키는 경로는 읽지 않는다
+        with open(path, "r", encoding="utf-8-sig") as f:
+            if f.readline().strip() != "---":
+                return None
+            for _ in range(60):
+                line = f.readline()
+                if not line or line.strip() == "---":
+                    break
+                match = _HEADER_REVIEW_RE.match(line.strip())
+                if match:
+                    return parse_date(match.group(1))
+    except OSError:
+        return None
+    return None
+
+
 def find_stale(workspace, today=None, cycle_days=DEFAULT_CYCLE_DAYS):
     """검토일이 지난 문서 목록. 각 항목은 dict."""
     today = today or datetime.date.today()
@@ -121,6 +150,11 @@ def find_stale(workspace, today=None, cycle_days=DEFAULT_CYCLE_DAYS):
 
         review = parse_date(row.get("다음 검토일", ""))
         basis = "다음 검토일"
+        if review is None:
+            # 예전 색인에는 `다음 검토일` 칸이 없다. 그때는 문서 헤더의 값을 쓴다.
+            # (사용자가 "아직 유효"라고 답하면 스킬이 헤더의 검토일을 연장한다.)
+            review = header_review_date(workspace, row.get("경로", ""))
+            basis = "문서 헤더의 다음 검토일"
         if review is None:
             base = parse_date(row.get("기준일", ""))
             if base is None:

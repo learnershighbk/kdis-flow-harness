@@ -1,6 +1,6 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.2.0 구현 반영본 (최종 갱신 2026-11-28)
+> - 문서 버전: v0.2.1 구현 반영본 (최종 갱신 2026-11-28)
 > - 저장소: https://github.com/learnershighbk/kdis-flow-harness-v3
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [7. 설계 변경 이력](#7-설계-변경-이력)에 둔다.
 
@@ -210,7 +210,7 @@ kdis-flow-workspace/
 ## 4. 구성요소별 세부 구현 규격
 
 ### 4.1 매니페스트 규격 (`.claude-plugin/`)
-- `plugin.json`: `name` (`"kdis-flow-harness"`), `version` (`"0.2.0"`), `description`, `author`(팀 이름만, 개인 이메일 미기재), `repository` (`https://github.com/learnershighbk/kdis-flow-harness-v3`), `license` (`"MIT"`) 포함.
+- `plugin.json`: `name` (`"kdis-flow-harness"`), `version` (`"0.2.1"`), `description`, `author`(팀 이름만, 개인 이메일 미기재), `repository` (`https://github.com/learnershighbk/kdis-flow-harness-v3`), `license` (`"MIT"`) 포함.
 - `marketplace.json`: 표준 마켓플레이스 카탈로그 스키마(`name`, `owner`, `metadata`, `plugins` 배열 내 `"source": "./"`)를 준수한다. 마켓플레이스 `name`은 `"kdis-flow-harness-v3"`, 그 안의 플러그인 `name`은 `"kdis-flow-harness"`다. 따라서 스킬 호출 접두어는 `/kdis-flow-harness:`로 유지된다.
 - 설치 명령 (Claude Code CLI):
   ```
@@ -319,8 +319,8 @@ kdis-flow-workspace/
 - **워크스페이스 판별:** 플러그인은 사용자 범위로 설치되어 모든 프로젝트에서 훅이 실행된다. `session_start.py`·`log_usage.py`·`check_stale.py`는 작업 폴더나 그 상위에 `INDEX.md`와 `governance/`가 함께 있을 때만 워크스페이스로 보고, 아니면 아무것도 하지 않는다.
 - `hooks/session_start.py`: `inbox/` 새 자료(`_보류/`·숨김·오피스 잠금 파일 제외), `inbox/_보류/` 자료, `context/` 3종의 `자동 반영·확인 대기` 표시, 검토일이 지난 문서의 건수를 센다. 하나라도 있으면 표준 출력으로 알림을 내어 모델이 사용자에게 한 번 전하게 하고, 모두 0이면 아무것도 출력하지 않는다. 건수만 세며 파일을 옮기거나 고치지 않는다. 오류가 나도 종료 코드는 항상 `0`이다.
 - `hooks/log_usage.py`: `governance/usage_log.jsonl`에 `{ts, kind, name, session}` 한 줄을 덧붙인다. `kind`는 `skill`(이 플러그인의 스킬만) / `agent`(모든 서브에이전트 유형, 지정이 없으면 `general-purpose`) / `slash`(사용자가 입력한 `/kdis-flow-harness:<스킬>`)다. 프롬프트 본문·검색어·파일 내용은 기록하지 않는다. 표준 출력에 아무것도 쓰지 않고 종료 코드는 항상 `0`이다. `--summary`는 이름별 횟수·세션 수·마지막 사용일을 출력한다.
-- `hooks/check_stale.py`: `INDEX.md`의 표에서 `다음 검토일`이 오늘보다 이전인 행을 찾는다. 그 칸이 없거나 비어 있으면 `기준일 + 365일`로 계산한다. `폐기` 행, `(예시)` 행, 날짜가 없는 행은 건너뛴다. 날짜만 비교하며 문서 간 모순은 판단하지 않는다. 옵션은 `--workspace`, `--today`, `--cycle-days`, `--json`이고, 종료 코드는 `0`(노후 문서가 있어도) / `2`(인자·워크스페이스 오류)다.
-- `tests/test_hooks.py`: 한글·공백 경로의 임시 워크스페이스에서 훅 4종을 단독 시험한다 (15건).
+- `hooks/check_stale.py`: `INDEX.md`의 표에서 `다음 검토일`이 오늘보다 이전인 행을 찾는다. 그 칸이 없거나 비어 있으면 그 문서 헤더의 `다음 검토일`을 읽고, 헤더에도 없으면 `기준일 + 365일`로 계산한다. 색인의 경로가 워크스페이스 밖을 가리키면 읽지 않는다. `폐기` 행, `(예시)` 행, 날짜가 없는 행은 건너뛴다. 날짜만 비교하며 문서 간 모순은 판단하지 않는다. 옵션은 `--workspace`, `--today`, `--cycle-days`, `--json`이고, 종료 코드는 `0`(노후 문서가 있어도) / `2`(인자·워크스페이스 오류)다.
+- `tests/test_hooks.py`: 한글·공백 경로의 임시 워크스페이스에서 훅 4종을 단독 시험한다 (17건).
 
 ---
 
@@ -408,3 +408,4 @@ kdis-flow-workspace/
 | 2026-11-28 | Phase 5 구현 (v0.2.0) | 훅 1종, 템플릿 7종 | 훅 4종(세션 시작 알림·사용 기록·노후 점검 추가), 템플릿 9종, `ingest` inbox 모드, `draft` 노후 확인·승격·부족 기록, `retro` 제안서·엔진 점검·지식 점검, `tests/` 추가 | 원칙 7·8 구현 |
 | 2026-11-28 | 노후 판정 기준 | 기준일이 1년 넘으면 계획에 적음 | `다음 검토일` 칸과 `check_stale.py`로 결정론적 판정, 칸이 없으면 기준일 + 365일 | 날짜 비교는 스크립트가, 모순 판단은 모델이 후보만 제시하도록 분리 |
 | 2026-11-28 | 내부 현안 문서 등록 | 사용자가 `context/issues/`에 직접 넣고 색인에 등록 | `inbox/`에 넣으면 inbox 모드가 판별해 등록 (경로 지정 실행은 종전대로 `archive/`만) | 사람이 하는 일을 파일 복사와 짧은 답으로 줄임 |
+| 2026-11-28 | 노후 판정의 검토일 출처 (v0.2.1) | 색인의 `다음 검토일`, 없으면 기준일 + 365일 | 색인 → 문서 헤더 → 기준일 + 365일 순 | 검토일 칸이 없는 예전 색인에서 "아직 유효"라고 답해도 같은 문서가 계속 노후로 잡힘 (실환경 검증에서 발견) |

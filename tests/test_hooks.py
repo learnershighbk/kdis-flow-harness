@@ -92,6 +92,23 @@ class CheckStaleTest(WorkspaceCase):
         self.assertNotIn("ARC-003", ids)  # 날짜 없음
         self.assertIn("ISS-002", ids)
 
+    def test_header_review_date_when_index_has_no_column(self):
+        # 예전 색인(검토일 칸 없음): "아직 유효" 답으로 문서 헤더의 검토일만 연장된 경우
+        (self.ws / "archive").mkdir()
+        (self.ws / "archive" / "ARC-002_x.md").write_text(
+            "---\nid: ARC-002\n기준일: 2025-03-01\n다음 검토일: 2027-11-28\n---\n\n본문\n", encoding="utf-8"
+        )
+        self.assertEqual(self.stale_ids("--today", "2026-11-28"), ["ISS-001"])
+        # 헤더의 검토일도 지나면 다시 노후로 잡힌다
+        self.assertIn("ARC-002", self.stale_ids("--today", "2028-01-01"))
+
+    def test_header_outside_workspace_is_ignored(self):
+        outside = self.root / "밖.md"
+        outside.write_text("---\n다음 검토일: 2099-01-01\n---\n", encoding="utf-8")
+        index = (self.ws / "INDEX.md").read_text(encoding="utf-8").replace("archive/ARC-002_x.md", "../밖.md")
+        (self.ws / "INDEX.md").write_text(index, encoding="utf-8")
+        self.assertIn("ARC-002", self.stale_ids("--today", "2026-11-28"))
+
     def test_nothing_stale(self):
         self.assertEqual(self.stale_ids("--today", "2025-12-31"), [])
 

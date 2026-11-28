@@ -1,5 +1,5 @@
 {
-  "description": "KDIS Flow Harness 보안 훅 — 웹 검색 쿼리·URL의 내부 민감어 유출 차단",
+  "description": "KDIS Flow Harness 훅 — 웹 검색 민감어 유출 차단, 세션 시작 지식 관리 알림, 스킬·에이전트 사용 기록",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,6 +8,39 @@
           {
             "type": "command",
             "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/check_query_leak.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Skill|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/log_usage.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/log_usage.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py\"",
             "timeout": 10
           }
         ]

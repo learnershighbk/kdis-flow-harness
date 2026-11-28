@@ -1,6 +1,6 @@
 ---
 name: init
-description: KDIS Flow Harness 로컬 워크스페이스 초기화. 현재 작업 폴더(또는 지정한 경로)에 3계층 맥락(context/, INDEX.md, archive/)·거버넌스(governance/)·산출물(reports/) 초기 구조를 만든다. 이미 있는 파일은 절대 덮어쓰지 않고 누락된 폴더·파일만 채운다. 사용자가 /kdis-flow-harness:init 으로 명시적으로 실행할 때만 쓴다.
+description: KDIS Flow Harness 로컬 워크스페이스 초기화. 현재 작업 폴더(또는 지정한 경로)에 3계층 맥락(context/, INDEX.md, archive/)·자료 투입함(inbox/)·거버넌스(governance/)·산출물(reports/) 초기 구조를 만든다. 이미 있는 파일은 절대 덮어쓰지 않고 누락된 폴더·파일만 채운다. 사용자가 /kdis-flow-harness:init 으로 명시적으로 실행할 때만 쓴다.
 argument-hint: "[워크스페이스 경로 (생략 시 현재 작업 폴더)]"
 disable-model-invocation: true
 ---
@@ -38,12 +38,21 @@ disable-model-invocation: true
 | `context/constraints.md` | 파일 | `constraints.template.md` |
 | `context/glossary.md` | 파일 | `glossary.template.md` |
 | `context/issues/` | 폴더 | — |
+| `inbox/` | 폴더 | — (사람이 원본 자료를 복사해 넣는 곳) |
+| `inbox/_보류/` | 폴더 | — (판별이 애매한 자료가 답을 기다리는 곳) |
 | `archive/` | 폴더 | — |
+| `archive/originals/` | 폴더 | — (변환이 끝난 원본 보관) |
 | `governance/lessons.md` | 파일 | `lessons.template.md` |
 | `governance/rubric.md` | 파일 | `rubric.template.md` |
 | `governance/sensitive_terms.json` | 파일 | `sensitive_terms.template.json` |
+| `governance/plugin_proposals.md` | 파일 | `plugin_proposals.template.md` |
+| `governance/context_changelog.md` | 파일 | `context_changelog.template.md` |
 | `reports/` | 폴더 | — |
-| `.claude/settings.json` | 파일 | 내용 `{}` (회고 승인 후 훅이 추가되는 자리) |
+| `.claude/settings.json` | 파일 | 내용 `{}` (회고 승인 후 로컬 검증 훅이 추가되는 자리) |
+
+`governance/retro_log.md`(첫 회고 때 `retro`가 생성)와 `governance/usage_log.jsonl`(사용 기록 훅이 생성)은 여기서 만들지 않는다.
+
+**이전 버전으로 초기화한 워크스페이스:** 이 스킬을 다시 실행하면 위 표에서 빠진 폴더·파일만 추가된다. 기존 `INDEX.md`에 `다음 검토일` 칸이 없어도 고치지 않는다(칸이 없으면 기준일 + 1년으로 계산된다). 새 템플릿의 내용을 기존 파일에 옮기는 일은 사람이 한다.
 
 ## 4. 멱등성 규칙 (반드시 지킨다)
 
@@ -70,7 +79,7 @@ disable-model-invocation: true
 다음 할 일
 1. context/profile.md, context/constraints.md 의 [확인 필요] 칸을 최신 공식 자료로 채우기
 2. governance/sensitive_terms.json 에 웹 검색에 나가면 안 되는 내부 사업명·안건명 등록 (예시 항목 삭제)
-3. 기존 내부 현안 문서는 context/issues/ 에, 외부 연수·발표 자료는 /kdis-flow-harness:ingest 로 archive/ 에 넣기
+3. 가진 자료(내부 현안 문서, 외부 연수·발표 자료)를 inbox/ 에 복사해 넣기 — 다음 세션을 시작하면 정리할지 묻습니다
 4. 준비되면 /kdis-flow-harness:draft 로 첫 조사 시작
 ```
 

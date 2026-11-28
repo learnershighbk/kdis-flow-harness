@@ -1,6 +1,6 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.1.2 구현 반영본 + Phase 5 설계 확정분 (최종 갱신 2026-11-28)
+> - 문서 버전: v0.2.0 구현 반영본 (최종 갱신 2026-11-28)
 > - 저장소: https://github.com/learnershighbk/kdis-flow-harness-v3
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [7. 설계 변경 이력](#7-설계-변경-이력)에 둔다.
 
@@ -15,7 +15,7 @@
 
 ## 2. 핵심 설계 철학 (8대 불변 원칙)
 
-> 원칙 1~6은 v0.1.2에 구현되어 있다. 원칙 7·8은 2026-11-28에 설계를 확정했고 구현은 Phase 5에서 한다 ([5절](#5-단계별-구현-로드맵-implementation-phases)).
+> 원칙 1~6은 v0.1.x에서, 원칙 7·8은 v0.2.0(Phase 5)에서 구현했다. 원칙 7·8은 훅 단독 시험과 정적 검증만 마쳤고 실제 세션 검증은 남아 있다 ([6절](#6-남은-과제-v020-기준)).
 
 ### 원칙 1. 플러그인 엔진(GitHub)과 기관 지식(Local Workspace)의 물리적 분리
 - Claude Code 플러그인 업데이트 시 `~/.claude/plugins/cache/` 디렉터리가 덮어써지는 특성 및 공공기관 보안 요건을 고려하여, **플러그인 저장소(`kdis-flow-harness-v3/`)에는 실행 엔진(스킬·서브에이전트·훅·빈 템플릿)만 포함**한다. 훅은 기본 보안 훅과, 로컬 훅 가운데 관리자가 팀 공통으로 승격해 릴리스한 검증 훅을 포함한다 (원칙 7). 훅이 참조하는 기관 고유 값은 저장소에 넣지 않고 로컬 데이터 파일에서 읽는다.
@@ -133,7 +133,7 @@ kdis-flow-harness-v3/
 ├── ARCHITECTURE.md                  # 본 설계 기준 문서 (SSOT)
 ├── LICENSE                          # MIT
 ├── .gitignore                       # 임시 파일, __pycache__, 저장소 안 워크스페이스 폴더(context/·reports/ 등) 제외
-├── README.md                        # CLI 및 Desktop App 설치법, Enable auto-update 안내
+├── README.md                        # 설치법, Enable auto-update 안내, inbox·승격·노후 정리·제안서 전달 안내
 ├── .claude-plugin/
 │   ├── plugin.json                  # 플러그인 메타데이터 (name: "kdis-flow-harness")
 │   └── marketplace.json             # 마켓플레이스 카탈로그 (name: "kdis-flow-harness-v3")
@@ -150,8 +150,13 @@ kdis-flow-harness-v3/
 │   ├── source-extractor.md          # 대용량 아카이브/웹 원문 격리 발췌 전용 서브에이전트 (Read/WebFetch 중심)
 │   └── critic-evaluator.md          # 백지상태 적대적 검증 전용 서브에이전트 (읽기 전용 도구만 허용)
 ├── hooks/
-│   ├── hooks.json                   # PreToolUse 이벤트 트리거 정의
-│   └── check_query_leak.py          # 웹 검색 쿼리 내 미공개 내부 정책명·민감 패턴 유출 차단 스크립트
+│   ├── hooks.json                   # PreToolUse·UserPromptSubmit·SessionStart 이벤트 트리거 정의
+│   ├── check_query_leak.py          # 웹 검색 쿼리 내 미공개 내부 정책명·민감 패턴 유출 차단 스크립트
+│   ├── session_start.py             # 세션 시작 시 inbox·보류·확인 대기·노후 문서 건수 알림
+│   ├── log_usage.py                 # 스킬·에이전트 호출을 governance/usage_log.jsonl에 기록, --summary로 요약
+│   └── check_stale.py               # INDEX.md의 다음 검토일과 오늘을 비교해 노후 문서 목록 출력
+├── tests/
+│   └── test_hooks.py                # 훅 4종 단독 시험 (python -m unittest discover -s tests)
 └── templates/                       # /kdis-flow-harness:init 실행 시 로컬 워크스페이스에 복사할 초기 양식
     ├── INDEX.template.md
     ├── profile.template.md
@@ -159,11 +164,13 @@ kdis-flow-harness-v3/
     ├── glossary.template.md
     ├── lessons.template.md
     ├── rubric.template.md
-    └── sensitive_terms.template.json
+    ├── sensitive_terms.template.json
+    ├── plugin_proposals.template.md
+    └── context_changelog.template.md
 ```
 
 ### [B] 로컬 실무 워크스페이스 (`kdis-flow-workspace/` — `init` 스킬이 생성하는 구조)
-`[P5]` 표시는 원칙 7·8에 따라 Phase 5에서 추가되는 항목이다 (v0.1.2의 `init`은 아직 만들지 않는다).
+`[P5]` 표시는 원칙 7·8에 따라 v0.2.0(Phase 5)에서 추가된 항목이다. 이전 버전으로 초기화한 워크스페이스는 `init`을 다시 실행하면 빠진 폴더·파일만 채워진다.
 ```text
 kdis-flow-workspace/
 ├── .claude/
@@ -203,7 +210,7 @@ kdis-flow-workspace/
 ## 4. 구성요소별 세부 구현 규격
 
 ### 4.1 매니페스트 규격 (`.claude-plugin/`)
-- `plugin.json`: `name` (`"kdis-flow-harness"`), `version` (`"0.1.2"`), `description`, `author`(팀 이름만, 개인 이메일 미기재), `repository` (`https://github.com/learnershighbk/kdis-flow-harness-v3`), `license` (`"MIT"`) 포함.
+- `plugin.json`: `name` (`"kdis-flow-harness"`), `version` (`"0.2.0"`), `description`, `author`(팀 이름만, 개인 이메일 미기재), `repository` (`https://github.com/learnershighbk/kdis-flow-harness-v3`), `license` (`"MIT"`) 포함.
 - `marketplace.json`: 표준 마켓플레이스 카탈로그 스키마(`name`, `owner`, `metadata`, `plugins` 배열 내 `"source": "./"`)를 준수한다. 마켓플레이스 `name`은 `"kdis-flow-harness-v3"`, 그 안의 플러그인 `name`은 `"kdis-flow-harness"`다. 따라서 스킬 호출 접두어는 `/kdis-flow-harness:`로 유지된다.
 - 설치 명령 (Claude Code CLI):
   ```
@@ -221,6 +228,7 @@ kdis-flow-workspace/
   - 대상 경로가 플러그인 저장소 안이면(`name`이 `kdis-flow-harness`인 `.claude-plugin/plugin.json`이 있으면) 중단한다.
   - 모든 항목의 존재 여부를 먼저 점검한 뒤 없는 것만 만든다. 기존 파일은 읽지도 덮어쓰지도 않으며, `New-Item -Force`·`>`·`Copy-Item -Force`처럼 덮어쓸 수 있는 명령을 쓰지 않는다.
   - 템플릿의 날짜 자리표시자(`YYYY-MM-DD`)는 실무자가 채우도록 그대로 둔다.
+  - v0.2.0부터 `inbox/`, `inbox/_보류/`, `archive/originals/`, `governance/plugin_proposals.md`, `governance/context_changelog.md`도 만든다. `retro_log.md`와 `usage_log.jsonl`은 각각 `retro`와 사용 기록 훅이 만든다.
 - `draft` 스킬은 다음 안전장치와 자율성을 동시에 구현한다:
   - 작업 착수 시 `context/` 3종, `governance/lessons.md`, `INDEX.md`를 먼저 확인하고 과업 복잡도에 맞춰 스스로 단계 계획을 세운다. 범위가 모호하면 질문은 최대 3개로 하고 나머지는 `가정`으로 기록한다.
   - 과업 무게는 세 유형으로 판정한다.
@@ -242,6 +250,10 @@ kdis-flow-workspace/
   - 검토 루프: `critic-evaluator` 응답 **전문**을 `evaluation.md`에 회차별로 저장하고(요약 금지), `Needs Revision`이면 반려 조건부터 고친다. **최대 2회 수정**(검토 최대 3회)한다.
   - 마무리 정정: 수정 한도에 도달한 뒤에도 지적이 남으면, 작성자가 옳다고 본 지적 가운데 삭제·정정·서술 한정·`확인 불가` 표기만으로 고칠 수 있는 것은 고치고 `evaluation.md`에 `마무리 정정`으로 기록한다. 재검토하지 않았으므로 판정은 `Needs Revision`으로 두고, 정정 건수와 미해결 목록을 사용자에게 보고한다.
   - 국문 기획보고서 확정 후 필요시 `context/glossary.md`를 참조해 외국인 교원·학생 안내용 영문 요약문(`report.en-summary.md`) 파생을 지원한다.
+  - 노후 자료 확인(원칙 8): 인용할 내부 문서를 고르면 `check_stale.py`로 검토일 경과 여부를 보고, 해당 문서마다 사용자에게 `폐기` / `시행됐어` / `아직 유효`를 묻는다. 답은 보여 준 그 문서에만 적용하며, 폐기는 상태만 바꾸고 파일은 지우지 않는다. 답을 미루면 "(검토일 경과, 유효성 미확인)"을 붙여 인용한다. 문서 간 모순은 양쪽 문장을 인용한 후보로만 알린다.
+  - 계층 1의 `〔자동 반영·확인 대기 …〕` 값을 쓰면 보고서 문장에 "(자동 반영, 미확인)"을 붙인다.
+  - 엔진 확장 금지(원칙 7): 작업 중 스킬·에이전트 파일을 만들거나 가져오지 않는다. 부족하면 범용 에이전트에 임시 지시문을 주고 `<보고서 폴더>/gaps.md`에 한 줄 남긴다.
+  - 승격(원칙 8): 판정이 `Pass`인 보고서에 한해, 주 사례를 `archive/`(변환 방식 `발췌 기반`, 원문 URL, 확인일)로, 신규 기획안을 `context/issues/`(상태는 반드시 `검토중`)로 올릴지 항목별 Y/N으로 묻는다. 답을 받기 전에는 쓰지 않는다.
 - `ingest` 스킬:
   - PDF·PPTX·DOCX는 `markitdown` 또는 Python 라이브러리로, HWP/HWPX는 세션의 변환 도구로 바꾼다(없으면 PDF 저장 요청). 도구를 설치하기 전에는 사용자에게 묻는다.
   - **요약하지 않는다.** 원문 문장·수치·표를 보존하고 반복 머리말·쪽 번호 등만 걷어낸다. 머리말·꼬리말은 두 쪽 이상에서 되풀이될 때만 걷어내고, 배포 제한·대외비·저작권 문구는 처음 한 번은 남긴다(공개 여부 판단 근거).
@@ -250,6 +262,14 @@ kdis-flow-workspace/
   - 변환 결과는 대화에 싣지 않고 바로 파일로 쓰며, 메타데이터 헤더(적용 대상·기준일·공개 여부 등)는 `source-extractor` 발췌로 채운다.
   - 웹 페이지를 셸(curl·Python)로 받을 때는 WebFetch 훅을 거치지 않으므로, 받기 전에 `check_query_leak.py`에 URL을 넘겨 직접 검사한다.
   - `INDEX.md`에서는 아카이브 표 한 줄 추가와 `마지막 갱신` 날짜만 고친다. 같은 원본은 중복 등록하지 않는다.
+  - **inbox 모드(인자 없이 실행, 원칙 8):** `inbox/`의 파일마다 문서 종류(외부 자료 / 내부 현안 / 기관 기본 정보)와 공개 여부를 판별해 `archive/`·`context/issues/`에 배정하고 색인에 등록한다. 내부 문서는 항상 `비공개`이고, 공개 근거가 분명하지 않으면 `비공개`다. 애매하면 변환하지 않고 `inbox/_보류/`로 옮겨 질문한다. 변환이 끝난 원본은 `archive/originals/`로 옮긴다. 변환은 로컬에서만 하고 외부 AI·클라우드 변환 옵션은 쓰지 않는다.
+  - **계층 1 자동 반영:** `[확인 필요]` 칸, 이미 확인 대기 표시가 붙은 문장, 새 항목에만 반영한다. 문장 끝에 `〔자동 반영·확인 대기 · 출처: 파일명 p.N · 반영일: YYYY-MM-DD〕`를 붙이고 `governance/context_changelog.md`에 이전·새 내용과 출처를 남긴 뒤, 즉시 [확인 / 수정 / 되돌리기]를 요청한다. 표시가 없는 기존 문장은 사람이 확인한 값으로 보고 덮어쓰지 않으며, 다르면 두 값을 보고하고 묻는다.
+  - 문서 헤더와 색인 행에 `다음 검토일`(기준일 + 1년)을 적는다. 예전 색인에 그 칸이 없으면 칸을 만들지 않고 헤더에만 적는다.
+- `retro` 스킬 (v0.2.0 추가분):
+  - 강제 수단에 ⑤ 플러그인 변경 제안을 더했다. 승인된 제안만 `governance/plugin_proposals.md`에 적고 플러그인 파일은 고치지 않는다. 훅(④)은 로컬에 바로 설치하고, 팀 공통으로 쓸 만하면 `훅 승격` 제안을 함께 낸다.
+  - 엔진 점검: `log_usage.py --summary`와 `reports/*/gaps.md`로 추가·삭제·통합 후보를 본다. 기록 기간이 짧으면 판단을 보류하고, 스킬 10개·에이전트 5개 상한을 넘는 추가 제안에는 통합·삭제 대상을 함께 적는다. 승격된 뒤 중복된 로컬 훅은 삭제를 제안한다.
+  - 지식 점검: 검토일이 지난 문서를 항목별로 묻고(`폐기` / `시행됐어` / `아직 유효`), 모순 후보를 근거 두 줄과 함께 제시하며, 확인 대기 항목을 다시 묻는다. 교정 없이 이 점검만 실행할 수도 있다.
+  - 워크스페이스의 `.claude/skills/`·`.claude/agents/`에 파일을 만들지 않는다.
 - `html` 스킬: 외부 CDN·웹 폰트·스크립트 없이 한 파일로 열리는 반응형 문서를 만든다. 근거 번호를 누르면 접이식 출처가 펼쳐지고, 인쇄 시 모든 탭·출처를 펼친다. 검토 미통과 보고서는 사용자 확인 후 `검토 미통과 초안` 띠를 붙여 만든다.
 - `docx` 스킬: 개조식 위계 `□ → ㅇ → - → ·`(주석 `※`), 명사형 종결, 수준 건너뛰기 금지, 표 최대 5열(행·열 전환, 기준별 분할, 전체 표는 붙임)로 `report.docx.md`를 재구성한 뒤 `md_to_docx.py`로 조판한다. 워크스페이스에 기관 서식 지침 문서가 있으면 스킬 기본 규칙보다 우선한다.
 - `md_to_docx.py`: 세로 A4(여백 상 2.0·하 1.5·좌우 2.0cm), 동아시아 글꼴 지정(기본 맑은 고딕, `--font`로 변경), 수준별 내어쓰기, 회색 머리글이 반복되는 표, `<!-- pagebreak -->` 쪽 나눔, `**굵게**`를 지원한다. 종료 코드는 `0` 성공 / `1` 규격 위반(6열 이상 표) / `2` 의존성·입출력 오류다. 위계 건너뛰기는 경고로 알리고, 출력 파일이 있으면 `--force` 없이 덮어쓰지 않는다.
@@ -273,7 +293,15 @@ kdis-flow-workspace/
   - 검토 항목 C-01~C-07: 예산, 행정 부담, 교원 수용성, 학칙 충돌, 비교 적합성, 반대 근거, 확인 불가 표기
 
 ### 4.4 결정론적 보안 훅 규격 (`hooks/`)
-- `hooks/hooks.json`: `PreToolUse` 이벤트에서 `WebSearch|WebFetch` 매처를 감시하여 `python "${CLAUDE_PLUGIN_ROOT}/hooks/check_query_leak.py"`를 실행한다.
+- `hooks/hooks.json`: 아래 네 가지를 등록한다. 모두 `python "${CLAUDE_PLUGIN_ROOT}/hooks/<스크립트>"` 형식으로 호출한다.
+
+  | 이벤트 | 매처 | 스크립트 | 역할 |
+  |--------|------|----------|------|
+  | `PreToolUse` | `WebSearch\|WebFetch` | `check_query_leak.py` | 민감어 유출 차단 (유일하게 실행을 막는 훅) |
+  | `PreToolUse` | `Skill\|Agent\|Task` | `log_usage.py` | 스킬·에이전트 호출 기록 |
+  | `UserPromptSubmit` | — | `log_usage.py` | 사용자가 직접 입력한 `/kdis-flow-harness:` 명령 기록 |
+  | `SessionStart` | `startup\|resume` | `session_start.py` | 지식 관리 건수 알림 |
+
 - `hooks/check_query_leak.py`:
   - 표준 입력(`stdin`)으로 전달된 JSON 페이로드에서 검색 쿼리 및 URL 파라미터를 추출한다.
   - 로컬 워크스페이스의 `governance/sensitive_terms.json`(존재할 경우)에 정의된 미공개 내부 안건명·고유 사업명·대외비 수치 패턴이 포함되어 있는지 검사한다 (단순 `'KDI'`나 `'KDIS'` 같은 공개 기관명 자체는 오탐 방지를 위해 기본 차단하지 않음).
@@ -288,6 +316,11 @@ kdis-flow-workspace/
     - 훅 페이로드를 해석할 수 없으면 경고만 남기고 통과(`0`).
 - `sensitive_terms.json` 형식: `version`, `updated`, `terms`(문자열 배열), `patterns`(`{regex, description}` 배열), `allowlist`(문자열 배열).
 - 훅은 `python` 명령으로 실행되므로, 사용하는 PC에서 `python`이 PATH에 있어야 한다.
+- **워크스페이스 판별:** 플러그인은 사용자 범위로 설치되어 모든 프로젝트에서 훅이 실행된다. `session_start.py`·`log_usage.py`·`check_stale.py`는 작업 폴더나 그 상위에 `INDEX.md`와 `governance/`가 함께 있을 때만 워크스페이스로 보고, 아니면 아무것도 하지 않는다.
+- `hooks/session_start.py`: `inbox/` 새 자료(`_보류/`·숨김·오피스 잠금 파일 제외), `inbox/_보류/` 자료, `context/` 3종의 `자동 반영·확인 대기` 표시, 검토일이 지난 문서의 건수를 센다. 하나라도 있으면 표준 출력으로 알림을 내어 모델이 사용자에게 한 번 전하게 하고, 모두 0이면 아무것도 출력하지 않는다. 건수만 세며 파일을 옮기거나 고치지 않는다. 오류가 나도 종료 코드는 항상 `0`이다.
+- `hooks/log_usage.py`: `governance/usage_log.jsonl`에 `{ts, kind, name, session}` 한 줄을 덧붙인다. `kind`는 `skill`(이 플러그인의 스킬만) / `agent`(모든 서브에이전트 유형, 지정이 없으면 `general-purpose`) / `slash`(사용자가 입력한 `/kdis-flow-harness:<스킬>`)다. 프롬프트 본문·검색어·파일 내용은 기록하지 않는다. 표준 출력에 아무것도 쓰지 않고 종료 코드는 항상 `0`이다. `--summary`는 이름별 횟수·세션 수·마지막 사용일을 출력한다.
+- `hooks/check_stale.py`: `INDEX.md`의 표에서 `다음 검토일`이 오늘보다 이전인 행을 찾는다. 그 칸이 없거나 비어 있으면 `기준일 + 365일`로 계산한다. `폐기` 행, `(예시)` 행, 날짜가 없는 행은 건너뛴다. 날짜만 비교하며 문서 간 모순은 판단하지 않는다. 옵션은 `--workspace`, `--today`, `--cycle-days`, `--json`이고, 종료 코드는 `0`(노후 문서가 있어도) / `2`(인자·워크스페이스 오류)다.
+- `tests/test_hooks.py`: 한글·공백 경로의 임시 워크스페이스에서 훅 4종을 단독 시험한다 (15건).
 
 ---
 
@@ -307,7 +340,7 @@ kdis-flow-workspace/
 | 실환경 검증 | 완료 (2026-11-28) | — | 설치, `init` 재실행, 실제 세션 훅 차단, `draft`·`html`·`docx`·`ingest`·`retro` 실행. 문제 8건 발견 |
 | 검증 후 수정 (v0.1.1) | 완료 | `5b96492` | `draft`·`ingest` 재실행으로 8건 해결 확인 |
 | 재검증 후 보완 (v0.1.2) | 완료 | `7e9eeb2` | `draft` 재실행으로 확인: 연도 미확인 사례를 참고 사례로 처리, `[context/…]` 표기, 58줄, 2차 검토에서 `Pass` |
-| 5 | 설계 확정, 미구현 | — | — |
+| 5 (v0.2.0) | 구현 완료 | — | 훅 단독 시험 15건 통과, `plugin validate` 통과. 실제 세션 검증은 미실시 |
 
 - **[Phase 1] 기반 스캐폴딩 및 워크스페이스 초기화**
   - `.gitignore`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` 작성
@@ -324,9 +357,8 @@ kdis-flow-workspace/
   - 반응형 단일 파일 대시보드·탭·출처 토글을 생성하는 `skills/html/SKILL.md` 작성
   - 공공기관 개조식 위계 및 세로 A4 표 규격 워드 문서를 생성하는 `skills/docx/SKILL.md` (및 보조 변환 스크립트) 작성
   - CLI 및 Claude Desktop App 설치 절차와 외부 GitHub 마켓플레이스 `Enable auto-update` 활성화 안내가 포함된 `README.md` 작성
-- **[Phase 5] 엔진 확장 통제 및 지식 관리 자동화 (원칙 7·8, 미구현)**
-  - 착수 전에 v0.1.2 수정분의 재검증(6절 1번)을 먼저 하기를 권장한다. 훅과 스킬을 늘린 뒤 문제가 생겨도 원인을 가려낼 수 있어야 한다.
-  - 변경 대상:
+- **[Phase 5] 엔진 확장 통제 및 지식 관리 자동화 (원칙 7·8, v0.2.0)**
+  - 변경한 파일:
 
     | 파일 | 변경 |
     |------|------|
@@ -337,19 +369,19 @@ kdis-flow-workspace/
     | `hooks/` | 세션 시작 훅(inbox·노후·확인 대기 건수), 사용 기록 훅, `check_stale.py` |
     | `README.md` | inbox 사용법, 승격, 노후 정리 안내, 제안서를 관리자에게 전달하는 방법 |
 
-  - 구현을 마치면 3절 [A] 트리와 4절 세부 규격을 갱신하고(현재 4절은 v0.1.2 구현 기준), 버전을 `0.2.0`으로 올린다.
+  - 새 스킬·에이전트는 만들지 않았다. 스킬 6개(상한 10), 에이전트 2개(상한 5)다.
 
 ---
 
-## 6. 남은 과제 (v0.1.2 기준)
+## 6. 남은 과제 (v0.2.0 기준)
 
 1. **v0.1.2 확인:** 실환경 검증(2026-11-28)에서 찾은 문제 8건은 v0.1.1 재실행으로 해결을 확인했다. v0.1.2의 R-02 단서(연도 미확인 참고 사례)와 `[context/…]` 근거 표기도 재실행으로 확인했고, 경량 브리프가 2차 검토에서 `Pass`로 끝났다. 남은 확인은 표준·심층 유형의 `draft`(승인 게이트 포함), v0.1.2에서의 `html`·`docx`·`retro`, HTML 화면 동작과 워드 쪽 넘침이다. 이미 초기화한 워크스페이스의 `rubric.md`·`INDEX.md`·`lessons.md`는 예전 템플릿 그대로이므로, 새 템플릿을 받으려면 사람이 직접 옮긴다(스킬과 검토자는 예전 파일에서도 동작하도록 기본값을 가진다).
-2. **Phase 5 구현:** 원칙 7·8의 스킬·훅·템플릿 변경(5절 Phase 5 표). 실환경 검증 뒤에 착수하기를 권장한다.
-3. **Phase 5에서 실환경 확인이 필요한 점:** 사용 기록 훅이 사용자의 슬래시 명령 직접 호출도 기록하는지, 세션 시작 훅의 건수 알림이 Windows 한글 경로에서 동작하는지.
+2. **Phase 5 실환경 검증:** v0.2.0은 훅 단독 시험과 정적 검증만 마쳤다. 실제 세션에서 확인할 것은 다음과 같다. ① 세션 시작 알림이 뜨고 모델이 한 번만 전하는지 ② 사용 기록 훅이 `Skill`·`Agent` 호출과 사용자의 슬래시 명령 직접 입력을 모두 기록하는지(슬래시 명령이 `UserPromptSubmit`의 `prompt`로 그대로 오는지는 미확인) ③ inbox 모드의 판별·보류·원본 이동 ④ 계층 1 자동 반영과 [확인 / 수정 / 되돌리기] ⑤ `draft`의 노후 자료 질문과 승격 ⑥ `retro`의 제안서 기록과 지식 점검.
+3. **훅이 모든 프로젝트에서 실행됨:** 사용자 범위 설치라 워크스페이스가 아닌 폴더에서도 훅 프로세스가 뜬다. 워크스페이스가 아니면 즉시 끝나도록 했지만, 세션 시작·프롬프트 입력·스킬 호출마다 `python` 실행 시간이 든다. 부담이 되면 프로젝트 범위 설치를 검토한다.
 4. **결정 필요:** 저장소 공개 여부(현재 비공개), 민감어 파일 손상 시 fail-closed 유지 여부, `python` 대신 `py`만 있는 PC 대응, 확장 상한(스킬 10·에이전트 5)과 기본 검토 주기(1년)의 잠정값 확정, 팀원이 각자 PC의 `plugin_proposals.md`를 관리자에게 전달하는 방법(GitHub 이슈, 메신저 등).
 5. **미검증 안내:** Desktop App 메뉴 경로와 `Enable auto-update` 위치.
 6. **실무자 몫:** 워크스페이스 `context/`의 `[확인 필요]` 칸, `sensitive_terms.json` 실제 항목.
-7. **선택:** 훅 테스트 스크립트를 저장소 `tests/`로 편입, 버전 올림 규칙(Phase 5 반영 시 `0.2.0` 권장).
+7. **선택:** 스킬 단위의 자동 시험(현재는 훅만 `tests/`에 있음), 버전 올림 규칙 문서화.
 
 ## 7. 설계 변경 이력
 
@@ -373,3 +405,6 @@ kdis-flow-workspace/
 | 2026-11-28 | 템플릿 예시 행 | `ISS-001`·`ARC-001`·`L-01` 번호 사용 | ID 칸을 `(예시)`로 바꾸고 번호 계산에서 제외 | 첫 실제 자료가 `ARC-002`가 되고 `L-01`이 중복됨 |
 | 2026-11-28 | `ingest` 경량화 규칙 | 반복 꼬리말 제거, 쪽 경계 표시 | 두 쪽 이상 되풀이될 때만 제거, 배포 제한 문구는 한 번 남김, 쪽 표시 위치 규칙 명시 | 한 번 나온 "무단 배포 금지" 줄이 지워지고 쪽 표시가 한 문단 어긋남 |
 | 2026-11-28 | 원칙 7·8 신설, 원칙 6 보완 (설계 확정, Phase 5 구현 예정) | 6대 원칙. 엔진 확장 절차와 지식 정리 자동화 규정 없음 | 원칙 7(스킬·에이전트 확장은 릴리스로만, 회고는 `plugin_proposals.md` 제안만. 검증 훅은 로컬에 먼저 설치하고 공통으로 쓸 것만 플러그인으로 승격), 원칙 8(`inbox/` 자동 분류·1계층 자동 반영 후 확인, 승격 Y/N, 노후 자료 정리) | 팀 공통 품질·변경 이력·배포 전 검증 확보, 지식 관리에 드는 사람 노력 최소화 |
+| 2026-11-28 | Phase 5 구현 (v0.2.0) | 훅 1종, 템플릿 7종 | 훅 4종(세션 시작 알림·사용 기록·노후 점검 추가), 템플릿 9종, `ingest` inbox 모드, `draft` 노후 확인·승격·부족 기록, `retro` 제안서·엔진 점검·지식 점검, `tests/` 추가 | 원칙 7·8 구현 |
+| 2026-11-28 | 노후 판정 기준 | 기준일이 1년 넘으면 계획에 적음 | `다음 검토일` 칸과 `check_stale.py`로 결정론적 판정, 칸이 없으면 기준일 + 365일 | 날짜 비교는 스크립트가, 모순 판단은 모델이 후보만 제시하도록 분리 |
+| 2026-11-28 | 내부 현안 문서 등록 | 사용자가 `context/issues/`에 직접 넣고 색인에 등록 | `inbox/`에 넣으면 inbox 모드가 판별해 등록 (경로 지정 실행은 종전대로 `archive/`만) | 사람이 하는 일을 파일 복사와 짧은 답으로 줄임 |

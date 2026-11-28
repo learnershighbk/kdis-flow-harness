@@ -30,6 +30,7 @@
   - Windows에서 확인: PowerShell에서 `python --version`
   - `py`만 되고 `python`이 안 되면 Python 설치 프로그램에서 "Add python.exe to PATH"를 켜고 다시 설치하세요.
 - 선택: `python-docx` (워드 변환), `markitdown` (자료 변환). 필요할 때 Claude가 설치 여부를 묻습니다.
+- 선택: **Node.js 20 이상** (한글 HWP·HWPX 변환). 한컴오피스는 없어도 됩니다. 처음 변환할 때 변환 도구 `kordoc`을 내려받아도 되는지 Claude가 한 번 묻습니다. Node.js가 없으면 한글 파일은 PDF로 저장해서 넣어야 합니다.
 
 ## 설치
 

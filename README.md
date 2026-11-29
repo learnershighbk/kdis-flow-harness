@@ -100,17 +100,17 @@ reports/20270115_ai-assessment-policy/
 Claude Code 안에서 입력합니다.
 
 ```
-/plugin marketplace add learnershighbk/kdis-flow-harness-v3
-/plugin install kdis-flow-harness@kdis-flow-harness-v3
+/plugin marketplace add learnershighbk/kdis-flow-harness
+/plugin install kdis-flow-harness@kdis-flow-harness
 ```
 
 설치 뒤 Claude Code를 다시 시작합니다.
 
-Desktop App에서는 Code 탭의 `+` → **Plugins** → **Marketplaces**에서 `learnershighbk/kdis-flow-harness-v3`를 추가한 뒤 `kdis-flow-harness`를 설치합니다.
+Desktop App에서는 Code 탭의 `+` → **Plugins** → **Marketplaces**에서 `learnershighbk/kdis-flow-harness`를 추가한 뒤 `kdis-flow-harness`를 설치합니다.
 
 ### 자동 업데이트 (권장)
 
-`/plugin` → **Marketplaces** → `kdis-flow-harness-v3` → **Enable auto-update**를 켜면 개선된 버전을 자동으로 받습니다. 업데이트해도 업무 폴더의 기관 지식은 그대로 유지됩니다.
+`/plugin` → **Marketplaces** → `kdis-flow-harness` → **Enable auto-update**를 켜면 개선된 버전을 자동으로 받습니다. 업데이트해도 업무 폴더의 기관 지식은 그대로 유지됩니다.
 
 ## 5분 만에 써 보기
 

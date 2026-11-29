@@ -6,12 +6,12 @@
 ## 4. 구성요소별 세부 구현 규격
 
 ### 4.1 매니페스트 규격 (`.claude-plugin/`)
-- `plugin.json`: `name` (`"kdis-flow-harness"`), `version` (`"0.4.0"`), `description`, `author`(GitHub 계정 이름 `learnershighbk`, 이메일 미기재), `repository` (`https://github.com/learnershighbk/kdis-flow-harness-v3`), `license` (`"MIT"`) 포함.
-- `marketplace.json`: 표준 마켓플레이스 카탈로그 스키마(`name`, `owner`, `metadata`, `plugins` 배열 내 `"source": "./"`)를 준수한다. 마켓플레이스 `name`은 `"kdis-flow-harness-v3"`, 그 안의 플러그인 `name`은 `"kdis-flow-harness"`다. 따라서 스킬 호출 접두어는 `/kdis-flow-harness:`로 유지된다.
+- `plugin.json`: `name` (`"kdis-flow-harness"`), `version` (`"0.4.1"`), `description`, `author`(GitHub 계정 이름 `learnershighbk`, 이메일 미기재), `repository` (`https://github.com/learnershighbk/kdis-flow-harness`), `license` (`"MIT"`) 포함.
+- `marketplace.json`: 표준 마켓플레이스 카탈로그 스키마(`name`, `owner`, `metadata`, `plugins` 배열 내 `"source": "./"`)를 준수한다. 마켓플레이스 `name`은 `"kdis-flow-harness"`, 그 안의 플러그인 `name`은 `"kdis-flow-harness"`다. 따라서 스킬 호출 접두어는 `/kdis-flow-harness:`로 유지된다.
 - 설치 명령 (Claude Code CLI):
   ```
-  /plugin marketplace add learnershighbk/kdis-flow-harness-v3
-  /plugin install kdis-flow-harness@kdis-flow-harness-v3
+  /plugin marketplace add learnershighbk/kdis-flow-harness
+  /plugin install kdis-flow-harness@kdis-flow-harness
   ```
 - Claude Desktop App: `Code 탭` → `+` → `Plugins` → `Marketplaces`에서 같은 저장소를 추가한다. (메뉴 경로는 실제 화면에서 미검증)
 

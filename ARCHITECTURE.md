@@ -1,12 +1,12 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.4.0 구현 반영본 (최종 갱신 2026-11-29)
-> - 저장소: https://github.com/learnershighbk/kdis-flow-harness-v3
+> - 문서 버전: v0.4.1 구현 반영본 (최종 갱신 2026-11-29)
+> - 저장소: https://github.com/learnershighbk/kdis-flow-harness
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [설계 변경 이력](docs/CHANGELOG.md)에 둔다.
 
 ## 1. 프로젝트 개요 및 실행 환경
 - **플러그인 명칭:** KDIS Flow Harness (`kdis-flow-harness`)
-- **마켓플레이스 명칭:** `kdis-flow-harness-v3` (이전 저장소의 마켓플레이스와 이름 충돌 방지)
+- **마켓플레이스 명칭:** `kdis-flow-harness`
 - **개발 환경:** Claude Code (Windows 데스크톱앱 환경, 경로 내 한글 포함 환경 대응 필수)
 - **실행 타겟 런타임:** **Claude Code 전용** (Claude Code CLI 및 Claude Desktop App 내 Code 탭 겸용)
 - **목적:** KDI대학원 교육혁신팀 등 대학 기획·행정 조직에서 국내외 대학 사례를 웹 및 내부 아카이브에서 조사·체계화하고, 기관 특수성을 정밀 반영하여 고품질 기획보고서를 작성하는 경량 에이전트 하네스 플러그인.
@@ -18,7 +18,7 @@
 > 원칙 1~6은 v0.1.x에서, 원칙 7·8은 v0.2.0(Phase 5)에서 구현했다. 원칙 7·8도 실제 세션에서 주요 흐름을 검증했고, 남은 확인 항목은 [남은 과제](docs/ROADMAP.md)에 있다.
 
 ### 원칙 1. 플러그인 엔진(GitHub)과 기관 지식(Local Workspace)의 물리적 분리
-- Claude Code 플러그인 업데이트 시 `~/.claude/plugins/cache/` 디렉터리가 덮어써지는 특성 및 공공기관 보안 요건을 고려하여, **플러그인 저장소(`kdis-flow-harness-v3/`)에는 실행 엔진(스킬·서브에이전트·훅·빈 템플릿)만 포함**한다. 훅은 기본 보안 훅과, 로컬 훅 가운데 관리자가 팀 공통으로 승격해 릴리스한 검증 훅을 포함한다 (원칙 7). 훅이 참조하는 기관 고유 값은 저장소에 넣지 않고 로컬 데이터 파일에서 읽는다.
+- Claude Code 플러그인 업데이트 시 `~/.claude/plugins/cache/` 디렉터리가 덮어써지는 특성 및 공공기관 보안 요건을 고려하여, **플러그인 저장소(`kdis-flow-harness/`)에는 실행 엔진(스킬·서브에이전트·훅·빈 템플릿)만 포함**한다. 훅은 기본 보안 훅과, 로컬 훅 가운데 관리자가 팀 공통으로 승격해 릴리스한 검증 훅을 포함한다 (원칙 7). 훅이 참조하는 기관 고유 값은 저장소에 넣지 않고 로컬 데이터 파일에서 읽는다.
 - 기관 프로필, 내부 정책 현안, 연수·사례 아카이브, 산출물, 회고로 축적된 수칙 및 루브릭은 모두 사용자가 작업 중인 **로컬 실행 디렉터리(`cwd`, 예: `kdis-flow-workspace/`)**에 저장·관리한다.
 
 ### 원칙 2. 모델의 절차적 자율성 보장 vs. 사람의 지식 무결성 관리
@@ -126,9 +126,9 @@
 2. `plugin.json`의 `"name"` 필드는 소문자 케밥 케이스(`"kdis-flow-harness"`)만 사용한다 (공백·대문자 금지).
 3. **Windows 한글 경로 및 UTF-8 안전성:** `hooks/` 및 `skills/*/scripts/` 내 모든 Python 스크립트는 최상단에 `sys.stdin.reconfigure(encoding='utf-8')` 및 `sys.stdout.reconfigure(encoding='utf-8')`, `sys.stderr.reconfigure(encoding='utf-8')`를 명시하여 Windows 기본 `CP949` 인코딩 충돌을 방지한다. `hooks.json`에서 스크립트 호출 시 경로 변수를 반드시 큰따옴표(`"${CLAUDE_PLUGIN_ROOT}/hooks/..."`)로 감싼다.
 
-### [A] 플러그인 개발 저장소 (`kdis-flow-harness-v3/` — GitHub 배포 대상)
+### [A] 플러그인 개발 저장소 (`kdis-flow-harness/` — GitHub 배포 대상)
 ```text
-kdis-flow-harness-v3/
+kdis-flow-harness/
 ├── ARCHITECTURE.md                  # 본 설계 기준 문서 (SSOT): 개요·원칙·폴더 구조
 ├── docs/
 │   ├── SPEC.md                      # 구성요소별 세부 구현 규격 (4절)
@@ -139,7 +139,7 @@ kdis-flow-harness-v3/
 ├── README.md                        # 설치법, Enable auto-update 안내, inbox·승격·노후 정리·제안서 전달 안내
 ├── .claude-plugin/
 │   ├── plugin.json                  # 플러그인 메타데이터 (name: "kdis-flow-harness")
-│   └── marketplace.json             # 마켓플레이스 카탈로그 (name: "kdis-flow-harness-v3")
+│   └── marketplace.json             # 마켓플레이스 카탈로그 (name: "kdis-flow-harness")
 ├── skills/
 │   ├── init/SKILL.md                # 로컬 업무 폴더에 3계층 맥락·거버넌스 초기 구조 생성
 │   ├── draft/SKILL.md               # 자율 절차 수립·동적 수정 기반 사례조사 및 기획보고서 집필

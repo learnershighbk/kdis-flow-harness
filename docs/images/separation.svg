@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 300" width="1100" height="300" role="img" aria-labelledby="t d">
+<title id="t">엔진과 기관 지식의 분리</title>
+<desc id="d">플러그인은 GitHub에서 설치하는 공통 엔진이고, 업무 폴더는 내 PC에 저장되는 기관 지식이다. 플러그인이 업무 폴더를 읽고 쓰지만, 업무 폴더의 내용은 저장소로 올라가지 않는다.</desc>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0.5L9.5 5L0 9.5z" fill="#4b5563"/></marker>
+<filter id="sh" x="-5%" y="-8%" width="110%" height="124%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#1f2a44" flood-opacity="0.10"/></filter>
+<style>
+text{font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.h{font-size:21px;font-weight:700;fill:#111827}
+.k{font-size:15px;font-weight:700;fill:#5b6472}
+.s{font-size:16px;fill:#374151}
+.l{font-size:15px;fill:#5b6472;text-anchor:middle}
+.x{font-size:15px;font-weight:700;fill:#c2452b;text-anchor:middle}
+</style></defs>
+<rect width="1100" height="300" rx="16" fill="#fff"/>
+<rect x="24" y="30" width="400" height="240" rx="14" fill="#f6f7f9" stroke="#c3c9d4" stroke-width="1.5" filter="url(#sh)"/>
+<text x="48" y="70" class="k">GitHub에서 설치 · 모두가 같은 엔진</text><text x="48" y="104" class="h">플러그인</text>
+<circle cx="54" cy="143" r="4" fill="#1f2a44"/><text x="70" y="149" class="s">스킬 7개 — 일하는 절차</text>
+<circle cx="54" cy="177" r="4" fill="#1f2a44"/><text x="70" y="183" class="s">서브에이전트 2개 — 발췌 · 검토 담당</text>
+<circle cx="54" cy="211" r="4" fill="#1f2a44"/><text x="70" y="217" class="s">훅 3개 — 자동 안전장치</text>
+<rect x="676" y="30" width="400" height="240" rx="14" fill="#edf7ee" stroke="#93c79a" stroke-width="1.5" filter="url(#sh)"/>
+<text x="700" y="70" class="k">내 PC에 저장 · 기관 지식</text><text x="700" y="104" class="h">업무 폴더</text>
+<circle cx="706" cy="143" r="4" fill="#4f9a57"/><text x="722" y="149" class="s">기관 프로필 · 제약 · 용어 · 내부 현안</text>
+<circle cx="706" cy="177" r="4" fill="#4f9a57"/><text x="722" y="183" class="s">등록한 사례 · 보고서와 출처</text>
+<circle cx="706" cy="211" r="4" fill="#4f9a57"/><text x="722" y="217" class="s">회고로 쌓인 수칙 · 검토 기준</text>
+<path d="M430 118H668" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/><text x="550" y="106" class="l">읽고 쓴다</text>
+<path d="M670 196H436" fill="none" stroke="#c2452b" stroke-width="1.8" stroke-dasharray="6 5"/>
+<circle cx="550" cy="196" r="13" fill="#fff" stroke="#c2452b" stroke-width="1.8"/><path d="M544 190L556 202M556 190L544 202" stroke="#c2452b" stroke-width="2.2" stroke-linecap="round"/>
+<text x="550" y="232" class="x">저장소로 올라가지 않는다</text>
+</svg>

@@ -86,12 +86,11 @@
 - 사람이 원본 파일을 `inbox/`에 복사하면 에이전트가 ① 문서 종류 판별 ② 마크다운 정제 ③ 3계층 폴더 배정 ④ `INDEX.md` 표 갱신을 한다.
 - **실행 시점:** Claude Code는 폴더를 감시하지 못한다. 그래서 **세션 시작 훅**이 `inbox/` 파일 수를 세어 "새 자료 N건, 정리할까요?"라고 한 번 묻는다. 처리는 `ingest`를 인자 없이 실행하는 **inbox 모드**로 하며, 새 스킬은 만들지 않는다.
 - **2·3계층(`context/issues/`, `archive/`):** 자동으로 배정하고 결과를 보고한다.
-- **1계층(`context/profile.md`, `constraints.md`, `glossary.md`):** 자동으로 반영하되, 반영 즉시 사람에게 보고하고 확인을 요청한다.
-  - 반영한 문장마다 출처(inbox 원본 파일명, 쪽)와 반영일을 표시하고, 상태는 `자동 반영·확인 대기`로 둔다.
-  - 바뀐 줄마다 이전 내용, 새 내용, 출처를 `governance/context_changelog.md`에 남긴다. 사람이 되돌릴 때 쓰는 근거다.
-  - 보고 형식은 바뀐 항목 목록과 항목별 [확인 / 수정 / 되돌리기] 요청이다. 세션이 끝날 때까지 답이 없으면 다음 세션 시작 때 다시 알린다.
-  - `draft`와 `critic-evaluator`는 확인 대기 항목을 쓸 수 있지만, 보고서에 "(자동 반영, 미확인)"이라고 표시한다.
-  - 기존 값과 충돌하면 덮어쓰기 전에 두 값을 모두 보고하고 어느 쪽을 쓸지 묻는다. **사람이 이미 확인한 값은 자동으로 덮어쓰지 않는다.**
+- **1계층(`context/profile.md`, `constraints.md`, `glossary.md`):** 먼저 보여 주고 승인받은 뒤 반영한다.
+  - 반영안을 변경 전·변경 후·출처(inbox 원본 파일명, 쪽) 표로 보여 주고 항목마다 Y/N을 받는다. **승인 전에는 `context/`를 고치지 않는다.** 답이 없으면 아무것도 반영하지 않는다.
+  - 사람이 답한 항목마다 날짜·위치·이전 내용·새 내용·출처·승인 여부를 `governance/context_changelog.md`에 남긴다. 거절한 제안도 적어, 같은 제안을 다시 내지 않는다.
+  - 승인을 거쳐 들어간 값만 `context/`에 있으므로, `draft`와 `critic-evaluator`는 계층 1 값을 따로 표시하지 않고 쓴다.
+  - 기존 값과 다르면 반영안에 넣지 않고 두 값을 나란히 보여 준 뒤 어느 쪽을 쓸지 묻는다. **사람이 이미 확인한 값은 덮어쓰지 않는다.**
 - **판별이 애매할 때:** 문서 종류나 공개 여부가 애매하면 `inbox/_보류/`로 옮기고 질문 목록에 올린다. 내부 자료를 공개 자료로 잘못 분류하는 것이 가장 위험하기 때문이다.
 - **원본 보관:** 변환이 끝난 원본은 `archive/originals/`로 옮긴다.
 - **보안:** 변환은 로컬에서만 한다. `markitdown`의 외부 AI·클라우드 변환 옵션은 쓰지 않는다. 내부 문서에서 새 사업명이 보이면 `sensitive_terms.json` 추가를 **제안**한다(자동 추가하지 않음).
@@ -157,7 +156,7 @@ kdis-flow-harness-v3/
 ├── hooks/
 │   ├── hooks.json                   # PreToolUse·UserPromptSubmit·SessionStart 이벤트 트리거 정의
 │   ├── check_query_leak.py          # 웹 검색 쿼리 내 미공개 내부 정책명·민감 패턴 유출 차단 스크립트
-│   ├── session_start.py             # 세션 시작 시 inbox·보류·확인 대기·노후 문서 건수 알림
+│   ├── session_start.py             # 세션 시작 시 inbox·보류·노후 문서 건수 알림
 │   ├── log_usage.py                 # 스킬·에이전트 호출을 governance/usage_log.jsonl에 기록, --summary로 요약
 │   └── check_stale.py               # INDEX.md의 다음 검토일과 오늘을 비교해 노후 문서 목록 출력
 ├── tests/
@@ -198,7 +197,7 @@ kdis-flow-workspace/
 │   ├── retro_log.md                 # 회고 누적 기록 (첫 retro 실행 시 생성)
 │   ├── usage_log.jsonl              # [P5] 스킬·에이전트 호출 기록 (사용 기록 훅이 추가, 회고 때 추가·삭제 판단 근거)
 │   ├── plugin_proposals.md          # [P5] 회고가 쓰는 플러그인 변경 제안서 (관리자가 릴리스로 반영)
-│   └── context_changelog.md         # [P5] 1계층 자동 반영 이력 (이전 내용·새 내용·출처, 되돌리기 근거)
+│   └── context_changelog.md         # [P5] 1계층 변경 이력 (이전 내용·새 내용·출처·승인 여부, 거절 기록 포함)
 └── reports/
     └── YYYYMMDD_주제슬러그/
         ├── plan.md                  # 모델이 자율 수립·수정한 조사 및 작성 계획

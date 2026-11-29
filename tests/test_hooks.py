@@ -134,16 +134,9 @@ class SessionStartTest(WorkspaceCase):
         (inbox / "새 자료 2.docx").write_bytes(b"x")
         (inbox / "~$임시.docx").write_bytes(b"x")  # 오피스 잠금 파일은 세지 않는다
         (inbox / "_보류" / "애매한 자료.pdf").write_bytes(b"x")
-        (self.ws / "context" / "profile.md").write_text(
-            # 머리말 안내문에 적힌 표시 형식 설명은 세지 않아야 한다
-            "> **자동 반영 표시:** 문장 끝에 `〔자동 반영·확인 대기 · 출처: 원본 파일명 p.N〕`가 붙는다.\n"
-            "- 소재지: 세종 〔자동 반영·확인 대기 · 출처: a.pdf p.1 · 2026-11-28〕\n- 기관명: KDI\n",
-            encoding="utf-8",
-        )
         out = self.run_start(self.ws)
         self.assertIn("새 자료 2건", out)
         self.assertIn("답을 기다리는 자료 1건", out)
-        self.assertIn("확인 대기 항목 1건", out)
         self.assertIn("검토일이 지난 문서", out)
 
     def test_silent_when_nothing_to_report(self):

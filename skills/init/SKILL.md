@@ -33,6 +33,7 @@ disable-model-invocation: true
 
 | 대상 (워크스페이스 기준) | 종류 | 원본 템플릿 |
 |---|---|---|
+| `README.md` | 파일 | `README.template.md` (업무 폴더 안내문) |
 | `INDEX.md` | 파일 | `INDEX.template.md` |
 | `context/profile.md` | 파일 | `profile.template.md` |
 | `context/constraints.md` | 파일 | `constraints.template.md` |

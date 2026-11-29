@@ -3,7 +3,7 @@
 대학 기획·행정 조직이 국내외 대학 사례를 웹과 내부 아카이브에서 조사·체계화하고, 기관 특수성을 반영한 기획보고서를 작성하도록 돕는 **Claude Code 전용** 경량 에이전트 하네스 플러그인입니다.
 
 - 실행 환경: Claude Code CLI, Claude Desktop App의 Code 탭
-- 설계 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
+- 설계 기준: [ARCHITECTURE.md](ARCHITECTURE.md) (원칙·폴더 구조) · [세부 규격](docs/SPEC.md) · [로드맵·남은 과제](docs/ROADMAP.md) · [변경 이력](docs/CHANGELOG.md)
 
 ## 무엇이 들어 있나
 

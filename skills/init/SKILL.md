@@ -63,7 +63,23 @@ disable-model-invocation: true
 5. 템플릿의 `기준일: YYYY-MM-DD`, `마지막 갱신: YYYY-MM-DD` 등 날짜 자리표시자는 **그대로 둔다.** 실무자가 내용을 확인하고 채울 때 날짜를 넣는다.
 6. 도중에 오류가 나면 이미 만든 항목을 되돌리지 말고 멈춘 뒤, 만든 것과 못 만든 것을 보고한다. 다시 실행하면 누락분만 채워진다.
 
-## 5. 완료 보고
+## 5. 환경 점검
+
+구조를 만든 뒤(또는 변경이 없을 때도) 아래 네 가지를 확인해 완료 보고에 표시한다. **점검만 하고 설치는 하지 않는다.** 설치 명령을 대신 실행하거나 설치를 권하며 진행을 멈추지 않는다. 없는 항목은 안내 문구만 보여 준다.
+
+| 점검 | 확인 방법 | 없을 때 안내 문구 |
+|---|---|---|
+| Python | `python --version` | 설치할 때 `Add Python to PATH`를 선택하세요. Windows에서 Microsoft Store 창이 뜨면 설정 > 앱 > 고급 앱 설정 > "앱 실행 별칭"에서 `python.exe`를 끄세요. |
+| `markitdown` | `python -c "import markitdown"` | PDF·워드·발표자료를 정리할 때(`ingest`) 설치 동의를 묻습니다. 지금 설치하지 않아도 됩니다. |
+| `python-docx` | `python -c "import docx"` | 워드 변환(`docx`)을 쓸 때 `pip install python-docx`로 설치하세요. |
+| Node.js 20 이상 | `node --version` | HWP 읽기와 HWPX 변환(`hwpx`)은 Node.js 20 이상을 설치한 뒤 사용할 수 있습니다. |
+
+- 명령은 하나씩 따로 실행한다. 한 항목이 실패해도 나머지를 계속 점검한다.
+- Python이 없으면 `markitdown`·`python-docx`는 "확인 불가 (Python 없음)"로 표시한다.
+- Windows에서 `python --version`이 아무것도 출력하지 않거나 Store 안내만 나오면 "없음"으로 본다.
+- Node.js는 버전 숫자의 주 버전이 20 미만이면 "버전 낮음 (현재 vXX)"으로 표시하고 같은 안내 문구를 붙인다.
+
+## 6. 완료 보고
 
 다음 형식으로 짧게 보고한다.
 
@@ -76,6 +92,12 @@ disable-model-invocation: true
 이미 있어서 그대로 둔 항목 (n개)
 - ...
 
+환경 점검 (점검만 했고 설치는 하지 않았습니다)
+- Python: 있음 (3.x.x) / 없음 → <안내 문구>
+- markitdown: 있음 / 없음 → <안내 문구>
+- python-docx: 있음 / 없음 → <안내 문구>
+- Node.js: 있음 (v2x.x.x) / 없음 또는 버전 낮음 → <안내 문구>
+
 다음 할 일
 1. context/profile.md, context/constraints.md 의 [확인 필요] 칸을 최신 공식 자료로 채우기
 2. governance/sensitive_terms.json 에 웹 검색에 나가면 안 되는 내부 사업명·안건명 등록 (예시 항목 삭제)
@@ -83,4 +105,4 @@ disable-model-invocation: true
 4. 준비되면 /kdis-flow-harness:draft 로 첫 조사 시작
 ```
 
-이미 모든 항목이 있으면 "변경 없음 — 워크스페이스가 이미 초기화되어 있습니다."라고만 보고한다.
+이미 모든 항목이 있으면 "변경 없음 — 워크스페이스가 이미 초기화되어 있습니다."라고 보고하고, 그 아래에 환경 점검 결과만 덧붙인다.

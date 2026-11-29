@@ -61,6 +61,9 @@ BULLET_RE = re.compile(r"^\s*(□|ㅇ|○|-|·|∙)\s+(.*)$")
 BULLET_LEVEL = {"□": 1, "ㅇ": 2, "○": 2, "-": 3, "·": 4, "∙": 4}
 TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
+CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
+CELL_MARGIN_TWIPS = {"top": 57, "bottom": 57, "left": 113, "right": 113}  # 0.1cm / 0.2cm
 HANG_CM = 0.55
 
 
@@ -114,12 +117,27 @@ def shade_cell(cell, hex_fill):
 
 
 def split_row(line):
+    """표 행을 칸으로 나눈다. 칸 안의 `\\|`는 세로줄 문자로 남긴다."""
     s = line.strip()
     if s.startswith("|"):
         s = s[1:]
-    if s.endswith("|"):
+    if s.endswith("|") and not s.endswith("\\|"):
         s = s[:-1]
-    return [c.strip() for c in s.split("|")]
+    return [c.strip().replace("\\|", "|") for c in CELL_SPLIT_RE.split(s)]
+
+
+def set_cell_margins(table):
+    """표 전체 칸의 안쪽 여백을 정한다."""
+    tblpr = table._tbl.tblPr
+    mar = tblpr.find(qn("w:tblCellMar"))
+    if mar is None:
+        mar = OxmlElement("w:tblCellMar")
+        tblpr.append(mar)
+    for side, twips in CELL_MARGIN_TWIPS.items():
+        el = OxmlElement("w:" + side)
+        el.set(qn("w:w"), str(twips))
+        el.set(qn("w:type"), "dxa")
+        mar.append(el)
 
 
 class Converter:
@@ -207,6 +225,7 @@ class Converter:
         table = self.doc.add_table(rows=1 + len(body), cols=ncols)
         table.style = "Table Grid"
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        set_cell_margins(table)
         usable = PAGE_WIDTH_CM - MARGIN_CM["left"] - MARGIN_CM["right"]
         width = Cm(usable / ncols)
         for r_idx, row in enumerate([header] + body):
@@ -216,10 +235,12 @@ class Converter:
             for c_idx, value in enumerate(cells):
                 cell = table.rows[r_idx].cells[c_idx]
                 cell.width = width
-                p = cell.paragraphs[0]
-                para_format(p, line=1.15,
-                            align=WD_ALIGN_PARAGRAPH.CENTER if r_idx == 0 else None)
-                add_inline(p, value, self.font, 10, bold=(r_idx == 0))
+                # 칸 안의 <br>은 줄바꿈: 줄마다 문단 하나
+                for k, piece in enumerate(BR_RE.split(value)):
+                    p = cell.paragraphs[0] if k == 0 else cell.add_paragraph()
+                    para_format(p, line=1.15,
+                                align=WD_ALIGN_PARAGRAPH.CENTER if r_idx == 0 else None)
+                    add_inline(p, piece.strip(), self.font, 10, bold=(r_idx == 0))
                 if r_idx == 0:
                     shade_cell(cell, "D9D9D9")
         if table.rows:

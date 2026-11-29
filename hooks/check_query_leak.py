@@ -3,7 +3,8 @@
 """KDIS Flow Harness — 웹 검색 쿼리·URL 민감어 유출 차단 훅 (PreToolUse: WebSearch|WebFetch).
 
 동작
-- stdin으로 받은 훅 페이로드에서 WebSearch의 query, WebFetch의 url(경로·쿼리 파라미터 디코딩 포함)을 꺼낸다.
+- stdin으로 받은 훅 페이로드에서 WebSearch의 query, WebFetch의 url(경로·쿼리 파라미터 디코딩 포함)과
+  prompt(페이지를 읽을 때 함께 보내는 지시문)를 꺼낸다.
 - 작업 폴더(cwd)와 그 상위 폴더에서 governance/sensitive_terms.json 을 찾는다. 없으면 통과(0).
 - terms(문자열)·patterns(정규식)에 걸리면 stderr로 차단 사유를 출력하고 종료 코드 2로 도구 실행을 막는다.
 - allowlist에 있는 공개 기관명(KDI, KDIS 등)은 차단하지 않는다.
@@ -83,6 +84,8 @@ def extract_texts(payload):
         decoded = unquote_plus(url)
         if decoded != url:
             texts.append(decoded)
+        # 페이지를 읽을 때 함께 보내는 지시문도 외부로 나간다.
+        texts.append(str(tool_input.get("prompt", "")))
     return [t for t in texts if t]
 
 
@@ -175,7 +178,7 @@ def main():
 
     tool = payload.get("tool_name", "웹 도구")
     block(
-        "[kdis-flow-harness] {} 요청을 차단했습니다: 외부로 나가는 검색어/URL에 내부 미공개 정보가 포함되어 있습니다.\n"
+        "[kdis-flow-harness] {} 요청을 차단했습니다: 외부로 나가는 검색어/URL/지시문에 내부 미공개 정보가 포함되어 있습니다.\n"
         "- 감지: {}\n"
         "- 기준: {}\n"
         "내부 사업명·안건명·대외비 수치를 빼고, 일반화된 학술·정책 키워드로 다시 검색하세요.\n"

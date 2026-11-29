@@ -239,6 +239,19 @@ class QueryLeakTest(WorkspaceCase):
         self.assertEqual(self.code("WebSearch", {"query": "대학원 마이크로크리덴셜 해외 사례"}), 0)
         self.assertEqual(self.code("WebSearch", {"query": "KDI School 학위과정"}), 0)
 
+    def test_blocks_sensitive_prompt(self):
+        prompt = "가온누리 프로젝트와 비슷한 제도가 있는지 요약해 줘"
+        self.assertEqual(self.code("WebFetch", {"url": "https://example.com/policy", "prompt": prompt}), 2)
+        self.assertEqual(self.code("WebFetch", {"url": "https://example.com/policy", "prompt": "학위 제도를 요약해 줘"}), 0)
+
+    def test_template_default_patterns(self):
+        template = HOOKS.parent / "templates" / "sensitive_terms.template.json"
+        (self.ws / "governance" / "sensitive_terms.json").write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(self.code("WebSearch", {"query": "[대외비] 학사 개편안 해외 사례"}), 2)
+        self.assertEqual(self.code("WebSearch", {"query": "[비공개] 위원회 안건"}), 2)
+        self.assertEqual(self.code("WebSearch", {"query": "[내부검토용] 등록금 조정"}), 2)
+        self.assertEqual(self.code("WebSearch", {"query": "대외비 문서 관리 지침 해외 사례"}), 0)
+
     def test_broken_terms_file_fails_closed(self):
         (self.ws / "governance" / "sensitive_terms.json").write_text("{깨진 JSON", encoding="utf-8")
         self.assertEqual(self.code("WebSearch", {"query": "아무 검색어"}), 2)

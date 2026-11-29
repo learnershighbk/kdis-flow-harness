@@ -8,6 +8,18 @@
   ],
   "patterns": [
     {
+      "regex": "\\[대외비\\]",
+      "description": "대외비 표시"
+    },
+    {
+      "regex": "\\[비공개\\]",
+      "description": "비공개 표시"
+    },
+    {
+      "regex": "\\[내부검토용\\]",
+      "description": "내부검토용 표시"
+    },
+    {
       "regex": "(예시)\\s*내부\\s*안건\\s*제?\\d+호",
       "description": "내부 회의 안건 번호 형식 (예시)"
     }

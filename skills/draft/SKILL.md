@@ -182,6 +182,7 @@ argument-hint: "[조사·기획 주제]"
 - 파생 산출물은 **사용자가 요청할 때만** 만든다. 끝에 한 줄로 안내만 한다:
   - 인터랙티브 웹 문서 → `/kdis-flow-harness:html`
   - 결재·안건용 워드 → `/kdis-flow-harness:docx`
+  - 한글 문서(HWPX) → `/kdis-flow-harness:hwpx`
   - 외국인 교원·학생 안내용 영문 요약 → 요청 시 `glossary.md` 용어로 `report.en-summary.md` 작성
 - 사용자가 보고서를 고치거나 반려했다면 `/kdis-flow-harness:retro`로 교정 지점을 회고할 수 있다고 안내한다. 회고 스킬을 직접 실행하거나 `governance/` 파일을 스스로 고치지 않는다.
 - `gaps.md`에 적은 부족 기록이 있으면 건수를 알린다.

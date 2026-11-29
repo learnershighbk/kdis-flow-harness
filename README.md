@@ -15,6 +15,7 @@
 | 스킬 | `retro` | 실무자 교정 사항을 분석해 수칙·검토 기준·훅 변경을 제안하고 승인분만 반영. 플러그인 변경 제안, 노후 자료 정리 | 사용자 직접 |
 | 스킬 | `html` | 검증된 보고서를 요약 카드·비교 탭·접이식 출처가 있는 단일 HTML로 변환 | 사용자 직접 |
 | 스킬 | `docx` | 검증된 보고서를 개조식(□ → ㅇ → - → ·)·세로 A4 워드 문서로 변환 | 사용자 직접 |
+| 스킬 | `hwpx` | 검증된 보고서를 개조식 한글 문서(HWPX)로 변환. 한컴오피스 없이 생성 | 사용자 직접 |
 | 서브에이전트 | `source-extractor` | 긴 원문을 독립 컨텍스트에서 읽고 800토큰 이내 근거만 반환 | 스킬이 호출 |
 | 서브에이전트 | `critic-evaluator` | 작성 과정을 모르는 상태에서 보고서를 교무위원 관점으로 반박 검토 (읽기 전용) | 스킬이 호출 |
 | 훅 | `check_query_leak.py` | 웹 검색어·URL에 내부 미공개 명칭이 들어가면 실행 차단 | 자동 |
@@ -30,7 +31,7 @@
   - Windows에서 확인: PowerShell에서 `python --version`
   - `py`만 되고 `python`이 안 되면 Python 설치 프로그램에서 "Add python.exe to PATH"를 켜고 다시 설치하세요.
 - 선택: `python-docx` (워드 변환), `markitdown` (자료 변환). 필요할 때 Claude가 설치 여부를 묻습니다.
-- 선택: **Node.js 20 이상** (한글 HWP·HWPX 변환). 한컴오피스는 없어도 됩니다. 처음 변환할 때 변환 도구 `kordoc`을 내려받아도 되는지 Claude가 한 번 묻습니다. Node.js가 없으면 한글 파일은 PDF로 저장해서 넣어야 합니다. 변환 명령을 실행할 때 허용 여부를 묻는 창이 뜨거나, 권한 설정에 따라 실행이 거부될 수 있습니다. 거부되면 그 파일은 `inbox/`에 그대로 남으니 PDF로 저장해서 다시 넣으면 됩니다.
+- 선택: **Node.js 20 이상** (한글 HWP·HWPX 읽기, HWPX 문서 만들기). 한컴오피스는 없어도 됩니다. 처음 변환할 때 변환 도구 [`kordoc`](https://github.com/chrisryugj/kordoc)(플러그인이 정한 버전)을 내려받아도 되는지 Claude가 한 번 묻습니다. Node.js가 없으면 한글 파일은 PDF로 저장해서 넣어야 합니다. 변환 명령을 실행할 때 허용 여부를 묻는 창이 뜨거나, 권한 설정에 따라 실행이 거부될 수 있습니다. 거부되면 그 파일은 `inbox/`에 그대로 남으니 PDF로 저장해서 다시 넣으면 됩니다.
 
 ## 설치
 
@@ -110,6 +111,7 @@ Claude Code 안에서:
 
 /kdis-flow-harness:html    → report.html (공유·열람용)
 /kdis-flow-harness:docx    → report.docx (결재·안건용)
+/kdis-flow-harness:hwpx    → report.hwpx (한글 문서, 한글에서 열어 최종 확인)
 /kdis-flow-harness:retro   → 보고서를 고치거나 반려했을 때, 다음에 같은 교정이 필요 없도록 장치 제안
 ```
 
@@ -144,7 +146,7 @@ kdis-flow-workspace/
 ├── archive/                     # 등록한 외부 자료 (originals/ = 변환이 끝난 원본)
 ├── governance/                  # lessons.md, rubric.md, sensitive_terms.json, retro_log.md,
 │                                # plugin_proposals.md, context_changelog.md, usage_log.jsonl
-└── reports/YYYYMMDD_주제/       # plan.md, sources/, report.md, evaluation.md (+ gaps.md, html, docx)
+└── reports/YYYYMMDD_주제/       # plan.md, sources/, report.md, evaluation.md (+ gaps.md, html, docx, hwpx)
 ```
 
 ## 훅 동작

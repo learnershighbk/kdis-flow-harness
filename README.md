@@ -4,7 +4,7 @@
 
 "해외 대학원은 생성형 AI 평가를 어떻게 하고 있는지 조사해서 우리 원 방안을 써 줘"라고 요청하면, 조사 계획을 세우고, 출처를 남기며 사례를 모으고, 기관 사정에 맞춰 보고서를 쓰고, 별도의 검토자가 반박한 뒤, 워드·한글·웹 문서로 바꿔 줍니다.
 
-- 실행 환경: [Claude Code](https://claude.com/claude-code) CLI 또는 Claude Desktop App의 Code 탭
+- 실행 환경: [Claude Code](https://claude.com/claude-code) 데스크톱 앱(Code 탭) 또는 CLI. 웹 버전(claude.ai/code)에서는 쓸 수 없습니다.
 - 대상: 대학 기획·행정 실무자 (KDI국제정책대학원 교육혁신팀 업무에 맞춰 설계)
 
 ## 어떤 문제를 푸는가
@@ -91,7 +91,7 @@ reports/20270115_ai-assessment-policy/
 
 ### 준비물
 
-- Claude Code (CLI 또는 Desktop App)
+- Claude Code 데스크톱 앱 또는 CLI (웹 버전은 불가)
 - **Python 3.8 이상** (`python` 명령으로 실행되어야 합니다. Windows는 PowerShell에서 `python --version`으로 확인)
 - 선택: **Node.js 20 이상** (한글 HWP·HWPX 파일을 읽거나 한글 문서를 만들 때)
 

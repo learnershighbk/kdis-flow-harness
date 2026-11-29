@@ -31,3 +31,6 @@ tmp/
 
 # Claude Code 로컬 설정
 .claude/settings.local.json
+
+# 발표 자료 (내부 수치 포함, 저장소에 올리지 않음)
+presentation/

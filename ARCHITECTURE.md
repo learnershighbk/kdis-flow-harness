@@ -1,6 +1,6 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.5.0 구현 반영본 (최종 갱신 2026-11-30)
+> - 문서 버전: v0.5.1 구현 반영본 (최종 갱신 2026-11-30)
 > - 저장소: https://github.com/learnershighbk/kdis-flow-harness
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [설계 변경 이력](docs/CHANGELOG.md)에 둔다.
 

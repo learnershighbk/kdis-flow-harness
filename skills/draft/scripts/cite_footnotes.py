@@ -3,26 +3,37 @@
 """KDIS Flow Harness — 근거 코드([S-01] 등)를 각주 원고([^n])로 바꾸는 공통 변환기.
 
 report.md(와 그것을 재구성한 report.hwpx.md·report.docx.md)는 근거 코드를 그대로 둔다.
-이 스크립트가 출처 대장(sources/citations.md)을 읽어 코드를 각주로 바꾼 "각주 원고"를 만들고,
+이 스크립트가 출처 대장(sources/citations.md)을 읽어 코드를 바꾼 "각주 원고"를 만들고,
 hwpx·docx·html 스킬이 그 원고로 출력물을 만든다. 입력 파일은 고치지 않는다.
 
 사용법
     python cite_footnotes.py <입력.md> --citations <sources/citations.md> -o <각주 원고.md>
-        [--style markdown|gaejosik] [--mode footnote|summary] [--external]
+        [--style markdown|gaejosik] [--mode footnote|endnote|summary] [--external]
         [--check-against <report.md>] [--strict-coverage] [--force]
     python cite_footnotes.py <report.md> --citations <sources/citations.md> --check
 
     -o 예: <보고서 폴더>/report.fn.md(html), report.docx.fn.md(docx), report.hwpx.fn.md(hwpx).
     각주 원고는 중간 파일이다. 호출한 스킬이 마지막 점검을 통과하면 지운다.
 
-변환 규칙
+공통 규칙
+  - 표 칸에는 번호를 달지 않는다. 칸의 코드를 지우고 표 아래에 `※ 자료:` 한 줄을 둔다.
+    코드만 있던 근거·출처 칸은 없앤다.
+  - 문서 끝에 참고 자료 목록(외부 자료 → 현행 규정 → 내부 자료)을 붙인다.
+  - --external: 구분이 `내부`인 항목은 이름·코드 대신 "내부 자료"로만 적는다(외부 배포본).
+
+--mode footnote (기본, html용): 쪽 각주
   - 한 자리에 붙어 있는 코드들([S-02][S-06])은 각주 하나로 묶는다. 각주 번호는 나온 순서대로다.
   - 각주 문구 끝에 코드를 남긴다(추적용). 같은 묶음이 다시 나오면 "앞의 각주 n 참조"로 줄인다.
-  - 표 칸에는 각주를 달지 않는다. 칸의 코드를 지우고 표 아래에 `※ 자료:` 한 줄을 둔다.
-    코드만 있던 근거·출처 칸은 없앤다.
-  - 문서 끝에 참고 자료 목록을 붙인다.
-  - --mode summary: 각주 없이 코드를 모두 지우고 끝에 `※ 주요 출처:` 한 줄만 둔다(1쪽 요약용).
-  - --external: 구분이 `내부`인 항목은 이름·코드 대신 "내부 자료"로만 적는다(외부 배포본).
+
+--mode endnote (docx·hwpx용): 출처 번호 미주
+  - 번호는 출처마다 하나로 고정한다. 참고 자료 목록의 순서가 곧 번호다. 같은 출처는 어디서든 같은 번호다.
+  - 본문에는 `[^k]` 표시를 두고 그 내용(`[^k]: 4,5,7`)에 출처 번호를 적는다. 조판 단계가 이것을
+    위첨자 번호로 바꾼다(쪽 각주를 만들지 않는다). 한 자리에 출처가 여럿이면 쉼표로 묶고,
+    같은 문단에서 이미 나온 번호는 생략한다.
+  - 출력에 근거 코드를 남기지 않는다. 표 아래 자료 줄은 "출처명ⁿ", 참고 자료 목록은 `[n] 문구`다.
+  - 코드가 문장 속 명사 자리에 쓰인 것으로 보이는 줄은 [경고]로 알린다(코드를 지우면 문장이 깨진다).
+
+--mode summary (1쪽 요약용): 번호 없이 코드를 모두 지우고 끝에 `※ 주요 출처:` 한 줄만 둔다.
 
 출처 대장 형식 (draft가 만든다)
     | 코드 | 짧은 이름 | 각주 문구 | 구분 |
@@ -61,6 +72,8 @@ CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE_RE = re.compile(r"(`[^`]*`)")
 SOURCE_HEADERS = {"근거", "출처", "근거 번호", "근거번호", "자료"}
+ENDNOTE_GUIDE = "본문의 위첨자 번호는 아래 목록 번호와 같음"
+HANGUL_RE = re.compile(r"[가-힣]")
 
 
 class SpecError(Exception):
@@ -158,6 +171,25 @@ class Converter:
         self.missing = []        # 대장에 없는 코드
         self.table_notes = 0
         self.dropped_columns = 0
+        self.numbers = {}        # endnote: 코드 → 출처 번호
+        self.suspects = []       # endnote: 코드가 명사 자리에 쓰인 것으로 보이는 줄 (줄 번호, 글)
+
+    def assign_numbers(self, codes):
+        """endnote: 쓰인 코드에 참고 자료 목록 순서(구분 → 코드 순)로 출처 번호를 매긴다.
+        외부 배포본의 내부 항목은 번호 하나를 함께 쓴다."""
+        number = 0
+        for kind in KINDS:
+            group = sorted((c for c in codes if c in self.ledger and self.ledger[c][2] == kind), key=sort_key)
+            if not group:
+                continue
+            if self.external and kind == "내부":
+                number += 1
+                for code in group:
+                    self.numbers[code] = number
+                continue
+            for code in group:
+                number += 1
+                self.numbers[code] = number
 
     # --- 문구 ---
     def _known(self, codes):
@@ -198,6 +230,34 @@ class Converter:
         self.notes.append(text)
         return "[^{}]".format(number)
 
+    def _number_marker(self, codes, shown=None):
+        """endnote: 출처 번호 표시. shown은 같은 문단에서 이미 나온 번호(생략 대상)."""
+        numbers = sorted({self.numbers[c] for c in codes})
+        if shown is not None:
+            numbers = [n for n in numbers if n not in shown]
+            shown.update(numbers)
+        if not numbers:
+            return ""
+        self.notes.append(",".join(str(n) for n in numbers))
+        return "[^{}]".format(len(self.notes))
+
+    def _check_noun_use(self, text, line_no):
+        """코드가 문장 속 명사처럼 쓰인 자리를 찾는다(지우면 문장이 깨진다)."""
+        for k, piece in enumerate(INLINE_CODE_RE.split(text)):
+            if k % 2 == 1:
+                continue
+            for m in RUN_RE.finditer(piece):
+                before = piece[:m.start()].rstrip()
+                after = piece[m.end():]
+                rest = after.strip()
+                if (
+                    HANGUL_RE.match(after)                                   # [ISS-01]의 …
+                    or before.endswith((":", "："))                           # 커리큘럼: [ISS-01]
+                    or (before.endswith(("은", "는", "을", "를")) and (not rest or rest[0] in ".,;)"))
+                ):
+                    self.suspects.append((line_no, text.strip()))
+                    return
+
     # --- 줄 단위 변환 ---
     def _replace_runs(self, text, make):
         out = []
@@ -208,14 +268,32 @@ class Converter:
             out.append(RUN_RE.sub(lambda m: make(unique(CODE_RE.findall(m.group(0)))), piece))
         return "".join(out)
 
-    def line(self, text):
+    def line(self, text, line_no=0):
+        shown = set()
+
         def make(codes):
             known = self._known(codes)
             if not known or self.mode == "summary":
                 return ""
+            if self.mode == "endnote":
+                return self._number_marker(known, shown)
             return self._note_marker(known)
 
+        if self.mode == "endnote":
+            self._check_noun_use(text, line_no)
         return self._replace_runs(text, make)
+
+    def _table_sources(self, codes):
+        """endnote: 표 아래 자료 줄 — "출처명ⁿ, 출처명ⁿ"."""
+        parts, internal = [], []
+        for code in sorted(codes, key=lambda c: self.numbers[c]):
+            if self._hidden(code):
+                internal.append(code)
+                continue
+            parts.append(self.ledger[code][0] + self._number_marker([code]))
+        if internal:
+            parts.append(INTERNAL_LABEL + self._number_marker(internal[:1]))
+        return ", ".join(parts)
 
     def table(self, rows):
         """rows: 표의 원문 줄 목록(머리글, 구분선, 본문...). 바꾼 줄 목록을 돌려준다."""
@@ -261,7 +339,10 @@ class Converter:
         if codes and self.mode != "summary":
             self.table_notes += 1
             out.append("")
-            out.append("※ 자료: " + self._join(codes, 0, True, ", "))
+            if self.mode == "endnote":
+                out.append("※ 자료: " + self._table_sources(codes))
+            else:
+                out.append("※ 자료: " + self._join(codes, 0, True, ", "))
         return out
 
     # --- 문서 전체 ---
@@ -285,7 +366,7 @@ class Converter:
                 out.extend(self.table(lines[i:j]))
                 i = j
                 continue
-            out.append(self.line(raw))
+            out.append(self.line(raw, i + 1))
             i += 1
 
         while out and not out[-1].strip():
@@ -305,7 +386,10 @@ class Converter:
         if not used:
             return []
         gaejosik = self.style == "gaejosik"
+        endnote = self.mode == "endnote"
         out = ["", "## 참고 자료"]
+        if endnote:
+            out += ["", ("※ " if gaejosik else "") + ENDNOTE_GUIDE]
         for kind in KINDS:
             codes = sorted((c for c in used if self.ledger[c][2] == kind), key=sort_key)
             if not codes:
@@ -313,13 +397,18 @@ class Converter:
             out.append("")
             if self.external and kind == "내부":
                 line = "내부 자료 {}건 (외부 배포본에는 목록을 싣지 않음)".format(len(codes))
+                if endnote:
+                    line = "[{}] {}".format(self.numbers[codes[0]], line)
                 out.append("□ " + line if gaejosik else line)
                 continue
             out.append("□ " + KIND_TITLES[kind] if gaejosik else "**" + KIND_TITLES[kind] + "**")
             if not gaejosik:
                 out.append("")
             for code in codes:
-                entry = "{} [{}]".format(self.ledger[code][1], code)
+                if endnote:
+                    entry = "[{}] {}".format(self.numbers[code], self.ledger[code][1])
+                else:
+                    entry = "{} [{}]".format(self.ledger[code][1], code)
                 out.append("  ㅇ " + entry if gaejosik else "- " + entry)
         return out
 
@@ -355,8 +444,9 @@ def main():
     ap.add_argument("--check", action="store_true", help="변환하지 않고 대장이 입력의 코드를 모두 갖췄는지만 본다")
     ap.add_argument("--style", choices=("markdown", "gaejosik"), default="markdown",
                     help="참고 자료 목록의 표기 (gaejosik: □·ㅇ, hwpx·docx용)")
-    ap.add_argument("--mode", choices=("footnote", "summary"), default="footnote",
-                    help="summary: 각주 없이 '주요 출처' 한 줄 (1쪽 요약용)")
+    ap.add_argument("--mode", choices=("footnote", "endnote", "summary"), default="footnote",
+                    help="footnote: 쪽 각주(html용) / endnote: 출처 번호 미주(docx·hwpx용) / "
+                         "summary: 번호 없이 '주요 출처' 한 줄 (1쪽 요약용)")
     ap.add_argument("--external", action="store_true", help="외부 배포본: 내부 항목을 '내부 자료'로만 적는다")
     ap.add_argument("--check-against", help="원본(report.md). 원본의 코드가 입력에 모두 남았는지 대조한다")
     ap.add_argument("--strict-coverage", action="store_true", help="원본에만 있는 코드가 있으면 실패(종료 코드 1)")
@@ -395,6 +485,8 @@ def main():
         sys.exit(2)
 
     conv = Converter(ledger, mode=args.mode, style=args.style, external=args.external)
+    if args.mode == "endnote":
+        conv.assign_numbers(document_codes(lines))
     out = conv.convert(lines)
     if conv.missing:
         sys.stderr.write(
@@ -416,6 +508,18 @@ def main():
             )
             sys.exit(1)
 
+    leftover = document_codes(out) if args.mode != "footnote" else []
+    if leftover:
+        sys.stderr.write(
+            "[오류] 출력에 근거 코드가 남았습니다: {}\n각주 원고를 만들지 않았습니다.\n".format(", ".join(leftover))
+        )
+        sys.exit(1)
+    for line_no, text in conv.suspects:
+        sys.stderr.write(
+            "[경고] {}행: 근거 코드가 문장 속 명사처럼 쓰였습니다. 출처 이름을 쓰고 코드는 그 뒤에 붙이세요 — '{}'\n".format(
+                line_no, text[:60])
+        )
+
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
@@ -427,6 +531,11 @@ def main():
     print("저장: {}".format(dst))
     if args.mode == "summary":
         print("각주 없음(요약) — 주요 출처 {}개".format(len(used)))
+    elif args.mode == "endnote":
+        print("출처 번호 {}개 / 본문 번호 표시 {}개 / 표 아래 자료 줄 {}개 / 쓰인 코드 {}개 / 없앤 근거 칸 {}개 / "
+              "남은 코드 0개 / 명사 자리 경고 {}건".format(
+                  len(set(conv.numbers.values())), len(conv.notes), conv.table_notes, len(used),
+                  conv.dropped_columns, len(conv.suspects)))
     else:
         print("각주 {}개 / 표 아래 자료 줄 {}개 / 쓰인 코드 {}개 / 없앤 근거 칸 {}개".format(
             len(conv.notes), conv.table_notes, len(used), conv.dropped_columns))

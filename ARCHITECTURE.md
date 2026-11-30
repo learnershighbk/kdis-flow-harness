@@ -1,6 +1,6 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.5.1 구현 반영본 (최종 갱신 2026-11-30)
+> - 문서 버전: v0.6.0 구현 반영본 (최종 갱신 2026-12-01)
 > - 저장소: https://github.com/learnershighbk/kdis-flow-harness
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [설계 변경 이력](docs/CHANGELOG.md)에 둔다.
 
@@ -145,7 +145,7 @@ kdis-flow-harness/
 │   ├── draft/
 │   │   ├── SKILL.md                 # 자율 절차 수립·동적 수정 기반 사례조사 및 기획보고서 집필
 │   │   └── scripts/
-│   │       ├── cite_footnotes.py    # 근거 코드 → 각주 원고 변환기 (html·docx·hwpx 공통, 출처 대장 사용)
+│   │       ├── cite_footnotes.py    # 근거 코드 → 각주 원고 변환기 (html은 각주, docx·hwpx는 출처 번호 미주. 출처 대장 사용)
 │   │       └── usage_report.py      # 작업 시간·토큰 사용량 집계 (완료 보고용)
 │   ├── ingest/
 │   │   ├── SKILL.md                 # 외부 연수·발표자료를 경량 마크다운+메타데이터 헤더로 전처리 및 INDEX 등록, 재분류
@@ -154,8 +154,10 @@ kdis-flow-harness/
 │   ├── html/SKILL.md                # 검증된 report.md를 요약 카드·비교 탭·접이식 출처가 있는 단일 HTML로 렌더링
 │   └── docx/
 │       ├── SKILL.md                 # report.md → 개조식 report.docx.md 재구성 → DOCX 변환 절차
-│       └── scripts/md_to_docx.py    # 개조식 마크다운 → 세로 A4 DOCX 조판기 (python-docx, 워드 각주 지원)
-│   └── hwpx/SKILL.md                # report.md → 개조식 report.hwpx.md 재구성 → kordoc generate로 HWPX 생성 (v0.2.7)
+│       └── scripts/md_to_docx.py    # 개조식 마크다운 → 세로 A4 DOCX 조판기 (python-docx, 위첨자 출처 번호)
+│   └── hwpx/
+│       ├── SKILL.md                 # report.md → 개조식 report.hwpx.md 재구성 → kordoc generate로 HWPX 생성 (v0.2.7)
+│       └── scripts/hwpx_source_numbers.py  # HWPX의 각주 → 위첨자 출처 번호 후처리 (v0.6.0)
 ├── agents/
 │   ├── source-extractor.md          # 대용량 아카이브/웹 원문 격리 발췌 전용 서브에이전트 (Read/WebFetch 중심)
 │   └── critic-evaluator.md          # 백지상태 적대적 검증 전용 서브에이전트 (읽기 전용 도구만 허용)
@@ -168,7 +170,7 @@ kdis-flow-harness/
 ├── tests/
 │   ├── test_hooks.py                # 훅 4종 단독 시험 (python -m unittest discover -s tests)
 │   ├── test_md_to_docx.py           # 워드 변환 표 처리 시험
-│   ├── test_cite_footnotes.py       # 각주 원고 변환과 워드 각주 조판 시험
+│   ├── test_cite_footnotes.py       # 각주 원고 변환과 워드·한글 출처 번호 조판 시험
 │   ├── test_pdf_to_md.py            # PDF 변환 시험 (실제 PDF 시험은 pdfplumber·pymupdf가 있을 때만)
 │   └── test_usage_report.py         # 작업 시간·토큰 집계 시험
 └── templates/                       # /kdis-flow-harness:init 실행 시 로컬 워크스페이스에 복사할 초기 양식

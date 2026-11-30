@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""각주 원고 변환기(cite_footnotes.py)와 워드 각주 조판(md_to_docx.py) 시험."""
+"""각주 원고 변환기(cite_footnotes.py)와 출처 번호 조판(md_to_docx.py, hwpx_source_numbers.py) 시험."""
 import subprocess
 import sys
 import tempfile
@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "skills" / "draft" / "scripts" / "cite_footnotes.py"
 DOCX_SCRIPT = ROOT / "skills" / "docx" / "scripts" / "md_to_docx.py"
+HWPX_SCRIPT = ROOT / "skills" / "hwpx" / "scripts" / "hwpx_source_numbers.py"
 
 try:
     import docx  # noqa: F401
@@ -130,6 +131,65 @@ class FootnoteTest(Base):
         self.assertEqual(self.src.read_text(encoding="utf-8"), REPORT)
 
 
+class EndnoteTest(Base):
+    """출처 번호 미주 (--mode endnote, docx·hwpx용)."""
+
+    def test_numbers_are_fixed_per_source_in_reference_order(self):
+        text, summary = self.convert("--mode", "endnote", "--style", "gaejosik")
+        notes = dict(line[2:].split("]: ") for line in text.splitlines() if line.startswith("[^"))
+        self.assertIn("□ 평가 지침 정비 필요[^1]", text)
+        self.assertEqual(notes["1"], "5")                 # profile: 내부 자료의 마지막
+        self.assertEqual(notes["2"], "1")                 # S-01
+        self.assertEqual(notes["3"], "1,2")               # 붙어 있는 코드는 쉼표로 묶음
+        self.assertEqual(notes["5"], "1")                 # 같은 출처는 다시 나와도 같은 번호
+        self.assertNotIn("앞의 각주", text)
+        tail = text[text.index("## 참고 자료"):]
+        self.assertIn("※ 본문의 위첨자 번호는 아래 목록 번호와 같음", tail)
+        for entry in ("  ㅇ [1] 가 대학, 「지침」(2024), https://example.org/a", "  ㅇ [3] 「학사 규정」 제8조",
+                      "  ㅇ [4] 「내부 검토안」(2026)", "  ㅇ [5] 기관 프로필(context/profile.md)"):
+            self.assertIn(entry, tail)
+        self.assertIn("출처 번호 5개", summary)
+        self.assertIn("남은 코드 0개", summary)
+
+    def test_no_codes_remain_in_output(self):
+        text, _ = self.convert("--mode", "endnote")
+        kept = "코드 블록 안의 [S-01]은 그대로"
+        self.assertIn(kept, text)
+        rest = text.replace(kept, "").replace("`[S-02]`", "")
+        for code in ("S-01", "S-02", "S-09", "ISS-001", "[profile]"):
+            self.assertNotIn(code, rest)
+
+    def test_table_source_line_uses_names_with_numbers(self):
+        text, _ = self.convert("--mode", "endnote")
+        self.assertIn("※ 자료: 가 대학(2024)[^6], 나 대학(2025)[^7]", text)
+        self.assertIn("[^6]: 1", text)
+        self.assertIn("[^7]: 2", text)
+
+    def test_repeated_number_in_same_paragraph_is_omitted(self):
+        self.src.write_text("ㅇ 가 대학 [S-01] 사례와 나 대학 [S-02][S-01] 사례, 다시 [S-01]\n", encoding="utf-8")
+        text, _ = self.convert("--mode", "endnote")
+        self.assertIn("ㅇ 가 대학[^1] 사례와 나 대학[^2] 사례, 다시\n", text)
+        self.assertIn("[^2]: 2", text)
+        self.assertNotIn("[^3]", text)
+
+    def test_noun_use_of_code_is_warned(self):
+        self.src.write_text("ㅇ 검토는 [ISS-001]\nㅇ 커리큘럼: [ISS-001]의 내용\nㅇ 정상 문장임 [S-01]\n", encoding="utf-8")
+        code, out, err = self.run_script("-o", str(self.out), "--mode", "endnote")
+        self.assertEqual(code, 0)
+        self.assertIn("[경고] 1행", err)
+        self.assertIn("[경고] 2행", err)
+        self.assertNotIn("3행", err)
+        self.assertIn("명사 자리 경고 2건", out)
+
+    def test_external_shares_one_number_for_internal_sources(self):
+        text, summary = self.convert("--mode", "endnote", "--external")
+        self.assertNotIn("내부 검토안", text)
+        self.assertNotIn("기관 프로필", text)
+        self.assertIn("[4] 내부 자료 2건", text)
+        self.assertIn("[^1]: 4", text)
+        self.assertIn("출처 번호 4개", summary)
+
+
 class LedgerCheckTest(Base):
     def test_missing_code_fails_and_writes_nothing(self):
         self.src.write_text(REPORT + "\nㅇ 대장에 없는 출처 [S-77]\n", encoding="utf-8")
@@ -171,7 +231,7 @@ class LedgerCheckTest(Base):
 
 
 @unittest.skipIf(docx is None, "python-docx 없음")
-class DocxFootnoteTest(Base):
+class DocxSourceNumberTest(Base):
     def make_docx(self, markdown):
         src = self.root / "report.docx.fn.md"
         src.write_text(markdown, encoding="utf-8")
@@ -179,36 +239,100 @@ class DocxFootnoteTest(Base):
         result = subprocess.run([sys.executable, str(DOCX_SCRIPT), str(src), str(dst), "--force"], capture_output=True)
         return result, dst
 
-    def test_footnotes_are_written_as_word_footnotes(self):
-        text, _ = self.convert("--style", "gaejosik")
+    def test_markers_become_superscript_numbers_without_footnotes(self):
+        self.src.write_text("# 제목\n□ 두 대학이 같은 방향임 [S-01][S-02]\nㅇ 현행 조문 [S-09]\n", encoding="utf-8")
+        text, _ = self.convert("--mode", "endnote", "--style", "gaejosik")
         result, dst = self.make_docx(text)
         self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
-        self.assertIn("각주 6개", result.stdout.decode("utf-8", "replace"))
+        out = result.stdout.decode("utf-8", "replace")
+        self.assertIn("출처 번호 표시 2개", out)
+        self.assertIn("각주 0개", out)
+        self.assertIn("남은 근거 코드 0개", out)
         with zipfile.ZipFile(dst) as z:
-            names = z.namelist()
-            self.assertIn("word/footnotes.xml", names)
-            notes = z.read("word/footnotes.xml").decode("utf-8")
+            self.assertNotIn("word/footnotes.xml", z.namelist())
             body = z.read("word/document.xml").decode("utf-8")
-            rels = z.read("word/_rels/document.xml.rels").decode("utf-8")
-            types = z.read("[Content_Types].xml").decode("utf-8")
-        self.assertEqual(body.count("<w:footnoteReference "), 6)
-        self.assertEqual(notes.count("<w:footnoteRef/>"), 6)
-        self.assertIn("앞의 각주 2 참조", notes)
+        self.assertNotIn("footnoteReference", body)
         self.assertNotIn("[^", body)
-        self.assertIn("footnotes.xml", rels)
-        self.assertIn("footnotes+xml", types)
-        docx.Document(str(dst))                                        # 다시 열리는지
+        document = docx.Document(str(dst))
+        sup = [r.text for p in document.paragraphs for r in p.runs if r.font.superscript]
+        self.assertEqual(sup, ["1,2", "3"])
+        self.assertTrue(any(p.text.endswith("[3] 「학사 규정」 제8조") for p in document.paragraphs))
 
-    def test_undefined_footnote_is_an_error(self):
+    def test_undefined_marker_is_an_error(self):
         result, dst = self.make_docx("# 제목\n□ 내용[^9]\n")
         self.assertEqual(result.returncode, 1)
         self.assertFalse(dst.exists())
 
-    def test_document_without_footnotes_has_no_footnote_part(self):
-        result, dst = self.make_docx("# 제목\n□ 내용\n")
+    def test_leftover_codes_are_counted(self):
+        result, _ = self.make_docx("# 제목\n□ 내용 [S-01][ISS-002]\n")
         self.assertEqual(result.returncode, 0)
-        with zipfile.ZipFile(dst) as z:
-            self.assertNotIn("word/footnotes.xml", z.namelist())
+        self.assertIn("남은 근거 코드 2개",result.stdout.decode("utf-8", "replace"))
+
+
+HWPX_HEADER = (
+    '<hh:head xmlns:hh="h"><hh:charProperties itemCnt="2">'
+    '<hh:charPr id="0" height="1000"><hh:offset hangul="0"/></hh:charPr>'
+    '<hh:charPr id="1" height="1200" bold="1"><hh:offset hangul="0"/></hh:charPr>'
+    '</hh:charProperties></hh:head>'
+)
+
+
+def hwpx_note(char_id, number, text):
+    return (
+        '<hp:run charPrIDRef="{0}"><hp:ctrl><hp:footNote number="{1}" suffixChar="41" instId="{1}">'
+        '<hp:subList id=""><hp:p paraPrIDRef="0"><hp:run charPrIDRef="{0}"><hp:ctrl>'
+        '<hp:autoNum num="{1}" numType="FOOTNOTE"><hp:autoNumFormat type="DIGIT" suffixChar=")" supscript="0"/>'
+        '</hp:autoNum></hp:ctrl><hp:t> </hp:t></hp:run><hp:run charPrIDRef="{0}"><hp:t>{2}</hp:t></hp:run>'
+        '</hp:p></hp:subList></hp:footNote></hp:ctrl></hp:run>'
+    ).format(char_id, number, text)
+
+
+class HwpxSourceNumberTest(Base):
+    def make_hwpx(self, notes):
+        section = (
+            '<hs:sec xmlns:hp="p" xmlns:hs="s"><hp:p><hp:run charPrIDRef="1"><hp:secPr><hp:footNotePr/>'
+            '</hp:secPr><hp:t>본문</hp:t></hp:run>' + "".join(notes) + '</hp:p></hs:sec>'
+        )
+        path = self.root / "report.hwpx"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("mimetype", "application/hwp+zip", compress_type=zipfile.ZIP_STORED)
+            z.writestr("Contents/header.xml", HWPX_HEADER, compress_type=zipfile.ZIP_DEFLATED)
+            z.writestr("Contents/section0.xml", section, compress_type=zipfile.ZIP_DEFLATED)
+            z.writestr("Preview/PrvText.txt", "본문[^1][^2]", compress_type=zipfile.ZIP_DEFLATED)
+        return path
+
+    def run_hwpx(self, path):
+        result = subprocess.run([sys.executable, str(HWPX_SCRIPT), str(path)], capture_output=True)
+        return result.returncode, result.stdout.decode("utf-8", "replace"), result.stderr.decode("utf-8", "replace")
+
+    def test_footnotes_become_superscript_runs(self):
+        path = self.make_hwpx([hwpx_note(1, 1, "1,2"), hwpx_note(1, 2, "3"), hwpx_note(0, 3, "1")])
+        code, out, err = self.run_hwpx(path)
+        self.assertEqual(code, 0, err)
+        self.assertIn("출처 번호 표시 3개", out)
+        self.assertIn("더한 위첨자 글자 모양 2개", out)
+        with zipfile.ZipFile(path) as z:
+            self.assertEqual(z.namelist()[0], "mimetype")
+            self.assertEqual(z.getinfo("mimetype").compress_type, zipfile.ZIP_STORED)
+            section = z.read("Contents/section0.xml").decode("utf-8")
+            header = z.read("Contents/header.xml").decode("utf-8")
+            preview = z.read("Preview/PrvText.txt").decode("utf-8")
+        self.assertNotIn("<hp:footNote ", section)
+        self.assertIn("<hp:footNotePr/>", section)                     # 쪽 설정은 그대로
+        self.assertIn('<hp:run charPrIDRef="2"><hp:t>1,2</hp:t></hp:run>', section)
+        self.assertIn('<hp:run charPrIDRef="2"><hp:t>3</hp:t></hp:run>', section)
+        self.assertIn('<hp:run charPrIDRef="3"><hp:t>1</hp:t></hp:run>', section)
+        self.assertIn('itemCnt="4"', header)
+        self.assertIn('<hh:charPr id="2" height="1200" bold="1"><hh:offset hangul="0"/><hh:supscript/></hh:charPr>', header)
+        self.assertEqual(preview, "본문")
+
+    def test_footnote_with_other_text_is_rejected(self):
+        path = self.make_hwpx([hwpx_note(1, 1, "가 대학, 「지침」(2024)")])
+        before = path.read_bytes()
+        code, _, err = self.run_hwpx(path)
+        self.assertEqual(code, 1)
+        self.assertIn("출처 번호가 아닙니다", err)
+        self.assertEqual(path.read_bytes(), before)
 
 
 if __name__ == "__main__":

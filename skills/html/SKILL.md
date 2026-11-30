@@ -22,7 +22,7 @@ disable-model-invocation: true
    - `Pass` → 진행
    - `Needs Revision`이거나 `evaluation.md`가 없으면 → "검토를 통과하지 않은 보고서입니다. 그래도 만들까요?"라고 묻고, 진행하면 HTML 상단에 `검토 미통과 초안` 띠를 표시한다.
 3. `report.md`와 `sources/`를 읽는다. 출처 패널을 만들기 위해서다.
-4. **각주 원고를 만든다.** `docx`·`hwpx`와 같은 번호와 같은 문구를 쓰기 위해, 공통 스크립트로 `report.md`의 근거 코드를 각주로 바꾼 `report.fn.md`를 만든다. 본문의 위첨자 번호와 출처 문구는 이 파일을 따른다. `report.md`는 고쳐지지 않는다.
+4. **각주 원고를 만든다.** `docx`·`hwpx`와 같은 출처 대장의 문구를 쓰기 위해, 공통 스크립트로 `report.md`의 근거 코드를 각주로 바꾼 `report.fn.md`를 만든다. 본문의 위첨자 번호와 출처 문구는 이 파일을 따른다. `report.md`는 고쳐지지 않는다.
    `python "${CLAUDE_PLUGIN_ROOT}/skills/draft/scripts/cite_footnotes.py" "<보고서 폴더>/report.md" --citations "<보고서 폴더>/sources/citations.md" -o "<보고서 폴더>/report.fn.md"`
    - 인자에 `--외부`가 있거나 사용자가 기관 밖으로 보낼 문서라고 하면 `--external`을 붙인다. 내부 문서의 이름·코드가 "내부 자료"로 바뀐다.
    - 외부 배포본에서 스크립트가 가리는 것은 출처 표기뿐이다. 본문 문장에 적힌 내부 문서 이름·안건명은 그대로 남으므로, 그런 문장이 있으면 사용자에게 보여 주고 어떻게 적을지 묻는다.
@@ -58,7 +58,7 @@ disable-model-invocation: true
 - **접근성:** 탭은 `role="tablist"`/`role="tab"`/`aria-selected`, 접이식은 `<details>`/`<summary>`, 색만으로 의미를 전달하지 않는다(배지에 글자 포함). 명도 대비 4.5:1 이상.
 - **인쇄:** `@media print`에서 탭 내용을 모두 펼치고, 출처를 모두 펼치고, 내비게이션을 숨긴다.
 - **JS가 꺼져도** 모든 내용이 보여야 한다(탭은 JS가 있을 때만 접히게).
-- `report.md`의 마크다운은 의미를 유지해 변환한다: 표 → `<table>`, 인용 → `<blockquote>`, 근거 코드 → 각주 번호 위첨자와 출처 링크. 각주 번호는 `docx`·`hwpx`의 `전체` 분량과 같은 순서다.
+- `report.md`의 마크다운은 의미를 유지해 변환한다: 표 → `<table>`, 인용 → `<blockquote>`, 근거 코드 → 각주 번호 위첨자와 출처 링크. 이 번호는 나온 순서대로 매긴 각주 번호다. `docx`·`hwpx`의 출처 번호(출처마다 고정)와는 다른 번호이므로, 형식 사이의 대조는 출처 패널의 코드로 한다.
 
 ## 4. 출력과 확인
 

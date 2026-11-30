@@ -15,8 +15,8 @@
   | a | b |                표 (첫 줄 머리글, 둘째 줄 구분선) — 최대 5열
   <!-- pagebreak -->       쪽 나눔
   **굵게**                  문장 안 굵게
-  글[^1]                   각주 표시 — 워드 각주로 조판 (번호는 워드가 나온 순서대로 매긴다)
-  [^1]: 각주 문구           각주 내용 (한 줄, 보통 문서 끝). 문구 끝의 근거 코드 [S-01]은 작은 회색 글씨
+  글[^1]                   출처 번호 표시 — 아래 내용을 위첨자로 조판 (워드 각주를 만들지 않는다)
+  [^1]: 4,5,7              표시할 출처 번호 (한 줄, 보통 문서 끝). 끝의 「참고 자료」 목록 번호와 같다
   그 밖의 줄               일반 문단
 
 종료 코드: 0 성공 / 1 입력 규격 위반(표 열 초과 등) / 2 python-docx 없음·입출력 오류
@@ -32,17 +32,12 @@ for _stream in (sys.stdin, sys.stdout, sys.stderr):
 import argparse
 import re
 from pathlib import Path
-from xml.sax.saxutils import escape as xml_escape
 
 try:
     from docx import Document
     from docx.enum.section import WD_ORIENT
     from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
-    from docx.opc.constants import CONTENT_TYPE as CT
-    from docx.opc.constants import RELATIONSHIP_TYPE as RT
-    from docx.opc.packuri import PackURI
-    from docx.opc.part import Part
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
@@ -74,9 +69,10 @@ CELL_MARGIN_TWIPS = {"top": 57, "bottom": 57, "left": 113, "right": 113}  # 0.1c
 HANG_CM = 0.55
 FN_REF_RE = re.compile(r"\[\^([^\]\s]+)\]")
 FN_DEF_RE = re.compile(r"^\[\^([^\]\s]+)\]:\s*(.*)$")
-FN_CODE_RE = re.compile(r"(\[(?:S-\d+|ISS-\d+|ARC-\d+|profile|constraints|glossary)\])")
-FN_SIZE_PT = 9
-W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+CODE_RE = re.compile(
+    r"\[(?:INDEX:\s*)?(?:S-\d+|ISS-\d+|ARC-\d+|profile|constraints|glossary)"
+    r"(?:\s*[,·]\s*(?:S-\d+|ISS-\d+|ARC-\d+|profile|constraints|glossary))*\]"
+)
 
 
 def set_run_font(run, font, size=None, bold=None, color=None):
@@ -96,91 +92,41 @@ def set_run_font(run, font, size=None, bold=None, color=None):
         run.font.color.rgb = color
 
 
-class Footnotes:
-    """각주 모음. 본문에 각주 표시를 넣고, 저장할 때 word/footnotes.xml을 만든다."""
+class SourceMarks:
+    """출처 번호 표시 모음. `[^k]` 자리에 `[^k]: …` 줄의 내용을 위첨자로 넣는다."""
 
-    def __init__(self, font):
-        self.font = font
-        self.definitions = {}   # 표시 이름 → 각주 문구
-        self.items = []         # 본문에 나온 순서대로의 각주 문구
+    def __init__(self):
+        self.definitions = {}   # 표시 이름 → 위첨자로 넣을 글 (출처 번호)
+        self.count = 0          # 본문에 넣은 표시 수
         self.undefined = []
         self.referenced = set()
 
-    def add_reference(self, paragraph, label):
-        """본문 문단에 각주 표시를 넣는다. 정의가 없으면 False."""
+    def add_reference(self, paragraph, label, font, size, bold):
+        """본문 문단에 위첨자 번호를 넣는다. 정의가 없으면 False."""
         if label not in self.definitions:
             if label not in self.undefined:
                 self.undefined.append(label)
             return False
         self.referenced.add(label)
-        self.items.append(self.definitions[label])
-        run = paragraph.add_run()
-        rpr = run._element.get_or_add_rPr()
-        vert = OxmlElement("w:vertAlign")
-        vert.set(qn("w:val"), "superscript")
-        rpr.append(vert)
-        ref = OxmlElement("w:footnoteReference")
-        ref.set(qn("w:id"), str(len(self.items)))
-        run._element.append(ref)
+        self.count += 1
+        run = paragraph.add_run(self.definitions[label])
+        set_run_font(run, font, size, bold)
+        run.font.superscript = True
         return True
 
-    def _rpr(self, half_points, extra=""):
-        font = xml_escape(self.font, {'"': "&quot;"})
-        return (
-            '<w:rPr><w:rFonts w:ascii="{0}" w:hAnsi="{0}" w:eastAsia="{0}" w:cs="{0}"/>{1}'
-            '<w:sz w:val="{2}"/><w:szCs w:val="{2}"/></w:rPr>'
-        ).format(font, extra, half_points)
 
-    def _text_runs(self, text):
-        runs = []
-        for k, piece in enumerate(FN_CODE_RE.split(text)):
-            if not piece:
-                continue
-            if k % 2 == 1:  # 근거 코드: 작은 회색 글씨 (추적용)
-                rpr = self._rpr((FN_SIZE_PT - 2) * 2, '<w:color w:val="7F7F7F"/>')
-            else:
-                rpr = self._rpr(FN_SIZE_PT * 2)
-            runs.append('<w:r>{}<w:t xml:space="preserve">{}</w:t></w:r>'.format(rpr, xml_escape(piece)))
-        return "".join(runs)
-
-    def xml(self):
-        ppr = '<w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>'
-        parts = [
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-            '<w:footnotes xmlns:w="{}">'.format(W_NS),
-            '<w:footnote w:type="separator" w:id="-1"><w:p>{}<w:r><w:separator/></w:r></w:p></w:footnote>'.format(ppr),
-            '<w:footnote w:type="continuationSeparator" w:id="0"><w:p>{}<w:r><w:continuationSeparator/></w:r></w:p></w:footnote>'.format(ppr),
-        ]
-        for number, text in enumerate(self.items, 1):
-            mark = self._rpr(FN_SIZE_PT * 2, '<w:vertAlign w:val="superscript"/>')
-            parts.append(
-                '<w:footnote w:id="{}"><w:p>{}<w:r>{}<w:footnoteRef/></w:r>'
-                '<w:r>{}<w:t xml:space="preserve"> </w:t></w:r>{}</w:p></w:footnote>'.format(
-                    number, ppr, mark, self._rpr(FN_SIZE_PT * 2), self._text_runs(text))
-            )
-        parts.append("</w:footnotes>")
-        return "".join(parts).encode("utf-8")
-
-    def attach(self, document):
-        """각주가 있으면 문서 꾸러미에 각주 부분을 더한다."""
-        if not self.items:
-            return
-        part = Part(PackURI("/word/footnotes.xml"), CT.WML_FOOTNOTES, self.xml(), document.part.package)
-        document.part.relate_to(part, RT.FOOTNOTES)
-
-
-_FOOTNOTES = None  # 변환 중인 문서의 각주 모음 (Converter가 정한다)
+_FOOTNOTES = None  # 변환 중인 문서의 출처 번호 표시 모음 (Converter가 정한다)
 
 
 def _add_text(paragraph, text, font, size, bold):
-    """각주 표시([^n])를 반영해 글자를 넣는다."""
+    """출처 번호 표시([^n])를 반영해 글자를 넣는다."""
     pos = 0
     for m in FN_REF_RE.finditer(text):
         if _FOOTNOTES is None:
             break
         if m.start() > pos:
             set_run_font(paragraph.add_run(text[pos:m.start()]), font, size, bold)
-        if not _FOOTNOTES.add_reference(paragraph, m.group(1)):
+        if not _FOOTNOTES.add_reference(paragraph, m.group(1), font, size, bold):
             set_run_font(paragraph.add_run(m.group(0)), font, size, bold)
         pos = m.end()
     if pos < len(text):
@@ -188,7 +134,7 @@ def _add_text(paragraph, text, font, size, bold):
 
 
 def add_inline(paragraph, text, font, size, bold=False):
-    """**굵게** 표기와 각주 표시를 반영해 문단에 글자를 넣는다."""
+    """**굵게** 표기와 출처 번호 표시를 반영해 문단에 글자를 넣는다."""
     pos = 0
     for m in BOLD_RE.finditer(text):
         if m.start() > pos:
@@ -250,7 +196,8 @@ class Converter:
         self.errors = []
         self.warnings = []
         self.last_level = 0
-        self.footnotes = Footnotes(font)
+        self.footnotes = SourceMarks()
+        self.leftover_codes = 0
         self._setup()
 
     def _setup(self):
@@ -368,19 +315,20 @@ class Converter:
             m = FN_DEF_RE.match(raw.strip())
             if m:
                 if m.group(1) in self.footnotes.definitions:
-                    self.errors.append("각주 [^{}]가 두 번 정의되었습니다.".format(m.group(1)))
+                    self.errors.append("출처 번호 표시 [^{}]가 두 번 정의되었습니다.".format(m.group(1)))
                 self.footnotes.definitions[m.group(1)] = m.group(2).strip()
             else:
                 body.append(raw)
+                self.leftover_codes += len(CODE_RE.findall(raw))
         try:
             self._convert_body(body)
         finally:
             _FOOTNOTES = None
         for label in self.footnotes.undefined:
-            self.errors.append("각주 [^{0}]의 내용(`[^{0}]: ...` 줄)이 없습니다.".format(label))
+            self.errors.append("출처 번호 표시 [^{0}]의 내용(`[^{0}]: ...` 줄)이 없습니다.".format(label))
         unused = [k for k in self.footnotes.definitions if k not in self.footnotes.referenced]
         if unused:
-            self.warnings.append("본문에서 쓰이지 않은 각주 {}개: {}".format(
+            self.warnings.append("본문에서 쓰이지 않은 출처 번호 표시 {}개: {}".format(
                 len(unused), ", ".join("[^{}]".format(k) for k in unused[:10])))
 
     def _convert_body(self, lines):
@@ -469,12 +417,12 @@ def main():
 
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
-        conv.footnotes.attach(conv.doc)
         conv.doc.save(str(dst))
     except OSError as exc:
         sys.stderr.write("DOCX 저장 실패: {}\n".format(exc))
         sys.exit(2)
-    print("저장: {} (각주 {}개, 경고 {}건)".format(dst, len(conv.footnotes.items), len(conv.warnings)))
+    print("저장: {} (출처 번호 표시 {}개, 각주 0개, 남은 근거 코드 {}개, 경고 {}건)".format(
+        dst, conv.footnotes.count, conv.leftover_codes, len(conv.warnings)))
 
 
 if __name__ == "__main__":

@@ -12,6 +12,9 @@ hwpx·docx·html 스킬이 그 원고로 출력물을 만든다. 입력 파일�
         [--check-against <report.md>] [--strict-coverage] [--force]
     python cite_footnotes.py <report.md> --citations <sources/citations.md> --check
 
+    -o 예: <보고서 폴더>/report.fn.md(html), report.docx.fn.md(docx), report.hwpx.fn.md(hwpx).
+    각주 원고는 중간 파일이다. 호출한 스킬이 마지막 점검을 통과하면 지운다.
+
 변환 규칙
   - 한 자리에 붙어 있는 코드들([S-02][S-06])은 각주 하나로 묶는다. 각주 번호는 나온 순서대로다.
   - 각주 문구 끝에 코드를 남긴다(추적용). 같은 묶음이 다시 나오면 "앞의 각주 n 참조"로 줄인다.

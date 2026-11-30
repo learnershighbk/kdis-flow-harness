@@ -215,9 +215,9 @@ kdis-flow-workspace/
         ├── evaluation.md            # critic-evaluator 판정 (회차별 누적, 메인 에이전트가 저장)
         ├── report.md                # 최종 마크다운 기획보고서 원본 (SSOT)
         ├── report.html              # (html 스킬 실행 시) 단일 파일 인터랙티브 문서
-        ├── report.docx.md           # (docx 스킬 실행 시) 개조식 재구성 중간 원본
+        ├── report.docx.md           # (docx 스킬 실행 중) 개조식 재구성 중간 원본 — 각주 원고 .fn.md와 함께 점검 통과 시 삭제
         ├── report.docx              # (docx 스킬 실행 시) 결재·안건용 워드
-        ├── report.hwpx.md           # (hwpx 스킬 실행 시) 개조식 재구성 중간 원본
+        ├── report.hwpx.md           # (hwpx 스킬 실행 중) 개조식 재구성 중간 원본 — 각주 원고 .fn.md와 함께 점검 통과 시 삭제
         └── report.hwpx              # (hwpx 스킬 실행 시) 한글 문서
 ```
 

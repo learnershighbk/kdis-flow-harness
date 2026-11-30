@@ -95,6 +95,8 @@ disable-model-invocation: true
 2. **모순 후보:** `INDEX.md`의 한 줄 요약과 계층 1 문서를 훑어, 같은 대상에 대해 서로 어긋나 보이는 문서 쌍을 찾는다. 후보마다 양쪽 근거를 한 줄씩(모두 두 줄) 인용해 보여 주고 어느 쪽이 유효한지 묻는다.
    - **이것은 모델의 판단이라 놓치거나 틀릴 수 있다.** 후보일 뿐 판정이 아니며, 후보가 없다고 해서 모순이 없다는 뜻이 아니라고 함께 밝힌다. `archive/` 원문은 직접 열지 않는다.
 3. `inbox/_보류/`에 답을 기다리는 자료가 있으면 건수와 파일 이름을 알린다. 분류는 `ingest`가 한다.
+4. **계층 1 문서의 분량:** `context/profile.md`와 `context/constraints.md`의 글자 수를 센다. 약 4,000자를 넘는 문서가 있으면 글자 수를 알리고, 어느 절이 긴지와 함께 "세부 내용을 `context/issues/`·`archive/` 문서로 옮기고 여기에는 문서 ID만 남기는" 정리를 ① 도메인 지식 변경으로 제안한다(4절 변경 패키지에 넣어 승인받는다). 계층 1 문서는 모든 작업이 시작할 때 읽으므로 길어지면 매번 비용이 든다. 스스로 줄이지 않는다.
+   `python -c "import sys,pathlib;[print(p,len(pathlib.Path(p).read_text(encoding='utf-8-sig'))) for p in sys.argv[1:]]" context/profile.md context/constraints.md`
 
 이 절의 처리는 사용자의 답을 받은 항목만 반영하고, 4절의 변경 패키지와 따로 묻는다.
 
@@ -148,7 +150,7 @@ disable-model-invocation: true
 ```
 ## YYYY-MM-DD — reports/YYYYMMDD_slug/
 - 교정: <요지> | 판정: 구조적/일회성/관찰 | 배정: ①~⑤ 또는 없음 | 승인: Y/N
-- 지식 점검: 노후 n건(폐기 n / 시행확정 n / 유효 n / 미답 n), 모순 후보 n건, 보류 n건 안내
+- 지식 점검: 노후 n건(폐기 n / 시행확정 n / 유효 n / 미답 n), 모순 후보 n건, 보류 n건 안내, 계층 1 분량(profile n자 / constraints n자)
 ```
 
 5. 반영 결과를 파일별로 짧게 보고한다. 훅을 추가했다면 Claude Code를 다시 시작해야 적용된다고 안내한다.

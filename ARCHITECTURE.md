@@ -1,6 +1,6 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.6.1 구현 반영본 (최종 갱신 2026-12-01)
+> - 문서 버전: v0.7.0 구현 반영본 (최종 갱신 2026-12-01)
 > - 저장소: https://github.com/learnershighbk/kdis-flow-harness
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [설계 변경 이력](docs/CHANGELOG.md)에 둔다.
 
@@ -146,13 +146,16 @@ kdis-flow-harness/
 │   │   ├── SKILL.md                 # 자율 절차 수립·동적 수정 기반 사례조사 및 기획보고서 집필
 │   │   ├── references/              # 조건이 맞을 때만 읽는 절 (v0.6.1): amendment.md(개정(안)), promotion.md(승격), stale.md(노후 답 처리)
 │   │   └── scripts/
+│   │       ├── report_precheck.py   # 검토자 호출 전 report.md의 기계적 조건 점검 (v0.7.0)
 │   │       ├── cite_footnotes.py    # 근거 코드 → 각주 원고 변환기 (html은 각주, docx·hwpx는 출처 번호 미주. 출처 대장 사용)
 │   │       └── usage_report.py      # 작업 시간·토큰 사용량 집계 (완료 보고용)
 │   ├── ingest/
 │   │   ├── SKILL.md                 # 외부 연수·발표자료를 경량 마크다운+메타데이터 헤더로 전처리 및 INDEX 등록, 재분류
 │   │   └── scripts/pdf_to_md.py     # PDF → 쪽 표시·표가 있는 마크다운 (pdfplumber)
 │   ├── retro/SKILL.md               # 교정 지점 분석, 4단계 강제수단 배정, 기존 장치 효과 평가 및 승인 반영
-│   ├── html/SKILL.md                # 검증된 report.md를 요약 카드·비교 탭·접이식 출처가 있는 단일 HTML로 렌더링
+│   ├── html/
+│   │   ├── SKILL.md                 # 검증된 report.md를 요약 카드·비교 탭·접이식 출처가 있는 단일 HTML로 렌더링
+│   │   └── scripts/md_to_html.py    # 각주 원고 + 요약 카드 JSON → 단일 HTML 조판기 (v0.7.0, 표준 라이브러리만)
 │   └── docx/
 │       ├── SKILL.md                 # report.md → 개조식 report.docx.md 재구성 → DOCX 변환 절차
 │       └── scripts/md_to_docx.py    # 개조식 마크다운 → 세로 A4 DOCX 조판기 (python-docx, 위첨자 출처 번호)
@@ -173,7 +176,9 @@ kdis-flow-harness/
 │   ├── test_md_to_docx.py           # 워드 변환 표 처리 시험
 │   ├── test_cite_footnotes.py       # 각주 원고 변환과 워드·한글 출처 번호 조판 시험
 │   ├── test_pdf_to_md.py            # PDF 변환 시험 (실제 PDF 시험은 pdfplumber·pymupdf가 있을 때만)
-│   └── test_usage_report.py         # 작업 시간·토큰 집계 시험
+│   ├── test_usage_report.py         # 작업 시간·토큰 집계 시험
+│   ├── test_report_precheck.py      # 검토 전 사전 점검 시험
+│   └── test_md_to_html.py           # HTML 조판 시험
 └── templates/                       # /kdis-flow-harness:init 실행 시 로컬 워크스페이스에 복사할 초기 양식
     ├── INDEX.template.md
     ├── profile.template.md

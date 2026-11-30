@@ -20,6 +20,7 @@ hwpx·docx·html 스킬이 그 원고로 출력물을 만든다. 입력 파일�
     코드만 있던 근거·출처 칸은 없앤다.
   - 문서 끝에 참고 자료 목록(외부 자료 → 현행 규정 → 내부 자료)을 붙인다.
   - --external: 구분이 `내부`인 항목은 이름·코드 대신 "내부 자료"로만 적는다(외부 배포본).
+  - 머리말의 `- 근거 표기: …` 안내 줄은 코드 표기를 설명하는 줄이다. 근거로 세지 않고 출력에서 뺀다.
 
 --mode footnote (기본, html용): 쪽 각주
   - 한 자리에 붙어 있는 코드들([S-02][S-06])은 각주 하나로 묶는다. 각주 번호는 나온 순서대로다.
@@ -72,7 +73,9 @@ CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE_RE = re.compile(r"(`[^`]*`)")
 SOURCE_HEADERS = {"근거", "출처", "근거 번호", "근거번호", "자료"}
-ENDNOTE_GUIDE = "본문의 위첨자 번호는 아래 목록 번호와 같음"
+# 머리말의 근거 표기 안내 줄. 코드 표기를 설명하는 줄이라 근거로 세지 않고, 출력물에는 싣지 않는다.
+LEGEND_RE = re.compile(r"^\s*[-*]?\s*근거 표기\s*[:：]")
+ENDNOTE_GUIDE ="본문의 위첨자 번호는 아래 목록 번호와 같음"
 HANGUL_RE = re.compile(r"[가-힣]")
 
 
@@ -359,6 +362,9 @@ class Converter:
                 out.append(raw)
                 i += 1
                 continue
+            if LEGEND_RE.match(raw):
+                i += 1
+                continue
             if is_table_start(lines, i):
                 j = i + 2
                 while j < len(lines) and lines[j].lstrip().startswith("|"):
@@ -428,7 +434,7 @@ def document_codes(lines):
         if FENCE_RE.match(raw):
             in_fence = not in_fence
             continue
-        if in_fence:
+        if in_fence or LEGEND_RE.match(raw):
             continue
         for k, piece in enumerate(INLINE_CODE_RE.split(raw)):
             if k % 2 == 0:

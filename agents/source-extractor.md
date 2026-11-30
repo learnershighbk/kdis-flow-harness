@@ -2,6 +2,7 @@
 name: source-extractor
 description: 대용량 원문 격리 발췌 전용 서브에이전트. archive/의 연수·발표 자료, 장문 해외 보고서, 대학 정책 웹 페이지를 독립 컨텍스트에서 읽고 제도명·시행/개정 연도·적용 대상·핵심 메커니즘·한계점·원문 인용·URL만 800토큰 이내로 돌려준다. 메인 에이전트가 원문을 직접 열지 않아야 할 때(계층 3 아카이브, 장문 웹 문서) 호출한다.
 tools: Read, Grep, Glob, WebFetch, WebSearch
+model: sonnet
 ---
 
 # source-extractor — 격리 발췌 서브에이전트

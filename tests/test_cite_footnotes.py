@@ -101,7 +101,16 @@ class FootnoteTest(Base):
         text, _ = self.convert()
         self.assertIn("코드 블록 안의 [S-01]은 그대로", text)
         self.assertIn("`[S-02]`는 표기 설명", text)
-        self.assertIn("[S-nn] 외부 출처", text)
+        self.assertNotIn("근거 표기:", text)                      # 표기 안내 줄은 출력에서 뺀다
+
+    def test_legend_line_codes_are_not_counted(self):
+        self.src.write_text("# 제목\n- 근거 표기: [S-nn] 외부 출처 · [profile]·[constraints] 기관 기본 문서\n\n본문 [S-01]\n",
+                            encoding="utf-8")
+        code, out, err = self.run_script("--check")
+        self.assertEqual(code, 0, err)                            # constraints는 대장에 없지만 안내 줄이라 세지 않는다
+        self.assertIn("본문 코드 1개", out)
+        text, _ = self.convert()
+        self.assertNotIn("constraints", text)
 
     def test_reference_list_grouped_by_kind(self):
         text, _ = self.convert("--style", "gaejosik")

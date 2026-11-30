@@ -19,6 +19,9 @@
   [^1]: 4,5,7              표시할 출처 번호 (한 줄, 보통 문서 끝). 끝의 「참고 자료」 목록 번호와 같다
   그 밖의 줄               일반 문단
 
+--number-chapters: `##` 장 제목 앞에 I. II. … 번호를 붙인다(붙임·참고 자료와 이미 번호가 있는 제목은 빼고).
+  hwpx 스킬의 재구성본(장 번호 없음)을 그대로 워드로 조판할 때 쓴다.
+
 종료 코드: 0 성공 / 1 입력 규격 위반(표 열 초과 등) / 2 python-docx 없음·입출력 오류
 """
 import sys
@@ -67,6 +70,9 @@ BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 CELL_MARGIN_TWIPS = {"top": 57, "bottom": 57, "left": 113, "right": 113}  # 0.1cm / 0.2cm
 HANG_CM = 0.55
+ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
+NUMBERED_RE = re.compile(r"^(?:[IVXⅠ-Ⅻ]+|\d+)\.\s")
+UNNUMBERED_RE = re.compile(r"^(?:붙임|참고 ?자료|별첨)")
 FN_REF_RE = re.compile(r"\[\^([^\]\s]+)\]")
 FN_DEF_RE = re.compile(r"^\[\^([^\]\s]+)\]:\s*(.*)$")
 CODE_RE = re.compile(
@@ -190,8 +196,10 @@ def set_cell_margins(table):
 
 
 class Converter:
-    def __init__(self, font):
+    def __init__(self, font, number_chapters=False):
         self.font = font
+        self.number_chapters = number_chapters
+        self.chapter = 0
         self.doc = Document()
         self.errors = []
         self.warnings = []
@@ -230,6 +238,10 @@ class Converter:
         add_inline(p, text, self.font, 10)
 
     def heading(self, text, level):
+        if level == 2 and self.number_chapters and not NUMBERED_RE.match(text) and not UNNUMBERED_RE.match(text):
+            if self.chapter < len(ROMAN):
+                text = "{}. {}".format(ROMAN[self.chapter], text)
+            self.chapter += 1
         p = self.doc.add_paragraph()
         size = 14 if level == 2 else 12.5
         para_format(p, before=14 if level == 2 else 10, after=4)
@@ -392,6 +404,8 @@ def main():
     ap.add_argument("output", help="출력 .docx 경로")
     ap.add_argument("--font", default="맑은 고딕", help="본문 글꼴 (기본: 맑은 고딕)")
     ap.add_argument("--force", action="store_true", help="출력 파일이 있으면 덮어쓰기")
+    ap.add_argument("--number-chapters", action="store_true",
+                    help="## 장 제목에 I. II. … 번호를 붙인다 (hwpx 재구성본을 조판할 때)")
     args = ap.parse_args()
 
     src, dst = Path(args.input), Path(args.output)
@@ -404,7 +418,7 @@ def main():
         sys.stderr.write("입력 파일을 읽지 못했습니다: {}\n".format(exc))
         sys.exit(2)
 
-    conv = Converter(args.font)
+    conv = Converter(args.font, number_chapters=args.number_chapters)
     conv.convert(lines)
 
     for w in conv.warnings:

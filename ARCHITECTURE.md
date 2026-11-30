@@ -188,7 +188,7 @@ kdis-flow-workspace/
 │   ├── constraints.md               # 학칙·위원회 심의 경계, 교원 부담 최소화, IT/LMS 환경
 │   ├── glossary.md                  # 한·영 학사 행정 및 고등교육 거버넌스 용어 매핑표
 │   └── issues/                      # 현재 논의 중인 내부 정책 현안 마크다운 파일들
-├── archive/                         # ingest 스킬로 경량화된 타 대학 사례·연수 자료집 (ARC-NNN_슬러그.md)
+├── archive/                         # ingest 스킬로 경량화된 타 대학 사례·연수 자료집·공개된 기관 자료 (ARC-NNN_슬러그.md)
 │   └── originals/                   # [P5] 변환이 끝난 원본 파일 보관
 ├── governance/
 │   ├── lessons.md                   # 승인된 연성 작성 수칙 (최대 20개 상한 관리)

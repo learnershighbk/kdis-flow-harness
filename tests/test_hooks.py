@@ -109,6 +109,14 @@ class CheckStaleTest(WorkspaceCase):
         (self.ws / "INDEX.md").write_text(index, encoding="utf-8")
         self.assertIn("ARC-002", self.stale_ids("--today", "2026-11-28"))
 
+    def test_new_archive_heading(self):
+        # 새 템플릿의 2절 제목("외부·공개 자료 아카이브")에서도 같은 결과
+        index = (self.ws / "INDEX.md").read_text(encoding="utf-8").replace(
+            "## 2. 외부 사례·연수 아카이브", "## 2. 외부·공개 자료 아카이브"
+        )
+        (self.ws / "INDEX.md").write_text(index, encoding="utf-8")
+        self.assertEqual(self.stale_ids("--today", "2026-11-28"), ["ISS-001", "ARC-002"])
+
     def test_nothing_stale(self):
         self.assertEqual(self.stale_ids("--today", "2025-12-31"), [])
 

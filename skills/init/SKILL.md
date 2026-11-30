@@ -71,7 +71,7 @@ disable-model-invocation: true
 | 점검 | 확인 방법 | 없을 때 안내 문구 |
 |---|---|---|
 | Python | `python --version` | 설치할 때 `Add Python to PATH`를 선택하세요. Windows에서 Microsoft Store 창이 뜨면 설정 > 앱 > 고급 앱 설정 > "앱 실행 별칭"에서 `python.exe`를 끄세요. |
-| `markitdown` | `python -c "import markitdown"` | PDF·워드·발표자료를 정리할 때(`ingest`) 설치 동의를 묻습니다. 지금 설치하지 않아도 됩니다. |
+| `markitdown` | `python -c "import markitdown"` | PDF·워드·발표자료를 정리할 때(`ingest`) 설치 동의를 묻습니다. 지금 설치하지 않아도 됩니다. 직접 설치할 때는 `python -m pip install "markitdown[pdf,docx,pptx]"`처럼 형식별 옵션을 붙이세요(옵션 없이 설치하면 PDF 등이 변환되지 않습니다). |
 | `python-docx` | `python -c "import docx"` | 워드 변환(`docx`)을 쓸 때 `pip install python-docx`로 설치하세요. |
 | Node.js 20 이상 | `node --version` | HWP 읽기와 HWPX 변환(`hwpx`)은 Node.js 20 이상을 설치한 뒤 사용할 수 있습니다. |
 

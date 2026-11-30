@@ -1,6 +1,6 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.6.0 구현 반영본 (최종 갱신 2026-12-01)
+> - 문서 버전: v0.6.1 구현 반영본 (최종 갱신 2026-12-01)
 > - 저장소: https://github.com/learnershighbk/kdis-flow-harness
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [설계 변경 이력](docs/CHANGELOG.md)에 둔다.
 
@@ -144,6 +144,7 @@ kdis-flow-harness/
 │   ├── init/SKILL.md                # 로컬 업무 폴더에 3계층 맥락·거버넌스 초기 구조 생성
 │   ├── draft/
 │   │   ├── SKILL.md                 # 자율 절차 수립·동적 수정 기반 사례조사 및 기획보고서 집필
+│   │   ├── references/              # 조건이 맞을 때만 읽는 절 (v0.6.1): amendment.md(개정(안)), promotion.md(승격), stale.md(노후 답 처리)
 │   │   └── scripts/
 │   │       ├── cite_footnotes.py    # 근거 코드 → 각주 원고 변환기 (html은 각주, docx·hwpx는 출처 번호 미주. 출처 대장 사용)
 │   │       └── usage_report.py      # 작업 시간·토큰 사용량 집계 (완료 보고용)

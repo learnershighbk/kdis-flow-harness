@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "KDIS Flow Harness 단일 플러그인 마켓플레이스",
-    "version": "0.8.0"
+    "version": "0.8.1"
   },
   "plugins": [
     {
       "name": "kdis-flow-harness",
       "source": "./",
       "description": "국내외 대학 사례 조사·체계화 및 기관 맞춤형 기획보고서 작성 하네스",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "category": "productivity"
     }
   ]

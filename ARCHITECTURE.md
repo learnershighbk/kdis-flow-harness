@@ -1,6 +1,6 @@
 # KDIS Flow Harness — Architecture & Implementation Specification (SSOT)
 
-> - 문서 버전: v0.7.0 구현 반영본 (최종 갱신 2026-12-01)
+> - 문서 버전: v0.8.0 구현 반영본 (최종 갱신 2026-12-01)
 > - 저장소: https://github.com/learnershighbk/kdis-flow-harness
 > - 구현 과정에서 최초 설계와 달라진 결정은 각 절에 반영했고, 요약은 [설계 변경 이력](docs/CHANGELOG.md)에 둔다.
 
@@ -155,7 +155,7 @@ kdis-flow-harness/
 │   ├── retro/SKILL.md               # 교정 지점 분석, 4단계 강제수단 배정, 기존 장치 효과 평가 및 승인 반영
 │   ├── html/
 │   │   ├── SKILL.md                 # 검증된 report.md를 요약 카드·비교 탭·접이식 출처가 있는 단일 HTML로 렌더링
-│   │   └── scripts/md_to_html.py    # 각주 원고 + 요약 카드 JSON → 단일 HTML 조판기 (v0.7.0, 표준 라이브러리만)
+│   │   └── scripts/md_to_html.py    # 각주 원고 + 요약 카드 JSON → 단일 HTML 조판기 (표준 라이브러리만. v0.8.0 읽기 중심 디자인: 카드형 표·출처 이름 칩)
 │   └── docx/
 │       ├── SKILL.md                 # report.md → 개조식 report.docx.md 재구성 → DOCX 변환 절차
 │       └── scripts/md_to_docx.py    # 개조식 마크다운 → 세로 A4 DOCX 조판기 (python-docx, 위첨자 출처 번호)

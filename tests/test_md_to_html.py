@@ -47,6 +47,19 @@ REPORT = """# 시험 보고서
 | 가 대학 | 가능 |
 | 나 대학 | 조건부 |
 
+**시행 전 점검**
+
+- [ ] 안내문 초안 확인 (작성자 제안)
+- [x] 교수 수용성 미확인 항목 정리
+
+| 기관 | 제도 | 시행 연도 | 비고 |
+|------|------|-----------|------|
+| 가 대학 | 수준 표기 | 2024 | 확인 불가 [S-01] |
+
+> Students may use generative AI tools only where the instructor permits. [S-02]
+
+> 한글 인용문은 복사 단추를 붙이지 않는다.
+
 ## ④ 실행 방안
 ### A. 팀 단독 시행
 - A-1 안내문 정비 [S-01]
@@ -108,9 +121,15 @@ class HtmlTest(Base):
         self.assertIn("본문에 없는 것 0개", summary)
         self.assertNotIn("[경고]", summary)
 
-    def test_footnote_numbers_and_source_panel(self):
-        page, _ = self.build()
-        self.assertEqual(len(re.findall(r'<sup class="fn">', page)), len(re.findall(r'<li id="fn-\d+"', page)))
+    def test_source_name_chips_and_source_panel(self):
+        page, summary = self.build()
+        self.assertIn("출처 표시: 출처 이름 칩", summary)
+        self.assertNotIn('<sup class="fn">', page)                    # 번호 대신 이름 칩
+        self.assertNotIn('id="footnotes"', page)
+        self.assertIn('<a class="chip" href="#src-S-01" title="가 대학, 「지침」(2024), https://example.org/a" '
+                      'data-codes="S-01">가 대학(2024)</a>', page)     # title 속 주소가 링크로 바뀌지 않는다
+        self.assertIn('data-codes="profile">기관 프로필</a>', page)
+        self.assertGreaterEqual(page.count('data-codes="S-01">가 대학(2024)</a>'), 3)   # 다시 인용해도 같은 이름
         for code in ("S-01", "S-02", "S-09", "profile"):
             self.assertIn('id="src-{}"'.format(code), page)
         self.assertIn("Instructors must state the level.", page)     # 외부 출처는 sources/ 내용을 싣는다
@@ -129,7 +148,50 @@ class HtmlTest(Base):
         self.assertIn('<p class="draftnote">', page)
         self.assertIn('<a class="sel" href="#sel-1">[선택 1]</a>', page)
         self.assertIn('<tr id="sel-1">', page)
-        self.assertIn('<p class="tsrc">※ 자료: <a href="#src-S-01"', page)
+        self.assertIn('<p class="tsrc">※ 자료: <a href="#src-S-01" class="chip"', page)
+
+    def test_numbers_when_ledger_is_missing(self):
+        fn = self.root / "report.fn.md"
+        self.build()
+        code, out, err = self.run_py(SCRIPT, fn, "-o", self.out, "--force")      # --sources 없음 → 대장 없음
+        self.assertEqual(code, 0, err)
+        page = self.out.read_text(encoding="utf-8")
+        self.assertIn("출처 표시: 번호", out)
+        self.assertEqual(len(re.findall(r'<sup class="fn">', page)), len(re.findall(r'<li id="fn-\d+"', page)))
+        self.assertNotIn('class="chip" href="#src-S-01" title', page)
+
+    def test_wide_tables_become_cards_without_scroll_box(self):
+        page, summary = self.build()
+        self.assertNotIn('class="scroll"', page)
+        self.assertNotIn("overflow-x:auto", page)
+        self.assertEqual(page.count('<table class="wide">'), 1)        # 4열 표만 카드형
+        self.assertIn("카드형 표 1개", summary)
+        self.assertIn('<td data-label="시행 연도">2024</td>', page)
+        self.assertIn('<td data-label="이식 가능성"><span class="badge b-ok">가능</span></td>', page)
+        self.assertIn("table.wide tbody{display:grid", page)
+        self.assertIn("word-break:keep-all", page)
+        self.assertIn("prefers-color-scheme:dark", page)
+
+    def test_tags_checklist_copy_and_subhead(self):
+        page, _ = self.build()
+        self.assertIn('<span class="tag note">(작성자 제안)</span>', page)
+        self.assertIn('<span class="tag warn">수용성 미확인</span>', page)
+        self.assertIn('<span class="tag warn">확인 불가</span>', page)
+        self.assertEqual(page.count('<li class="task">'), 2)
+        self.assertEqual(page.count('<input type="checkbox" checked>'), 1)
+        self.assertEqual(page.count('<blockquote class="copyable">'), 1)   # 영문 인용 상자만
+        self.assertIn('<p class="subhead"><strong>시행 전 점검</strong></p>', page)
+        self.assertIn('class="totop"', page)
+        for chip_title in re.findall(r'<a class="chip"[^>]*title="([^"]*)"', page):
+            self.assertNotIn("<", chip_title)                          # 꼬리표·링크가 속성 안에 들어가지 않는다
+
+    def test_org_line_and_banner_text_are_options(self):
+        page, _ = self.build()
+        self.assertNotIn('class="org"', page)                         # 기관 문구를 스크립트에 적어 두지 않는다
+        self.assertNotIn('class="banner"', page)
+        page, _ = self.build("--org", "가상 대학원 교학팀", "--draft", "회의용 초안")
+        self.assertIn('<p class="org">가상 대학원 교학팀</p>', page)
+        self.assertIn('<div class="banner">회의용 초안</div>', page)
 
     def test_cards_verdict_and_draft_banner(self):
         cards = self.root / "report.cards.json"
